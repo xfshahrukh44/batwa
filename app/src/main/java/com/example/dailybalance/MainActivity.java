@@ -57,6 +57,7 @@ public class MainActivity extends Activity {
     private String currentScreen = "home";
     private int selectedHour = 0, selectedMinute = 0;
     private long rangeStart, rangeEnd;
+    private int selectedSpendingPreset=2;
     private String homeSearchQuery = "";
     private GoogleSignInClient googleSignInClient;
     private ConnectivityManager connectivityManager;
@@ -399,25 +400,40 @@ public class MainActivity extends Activity {
         dates.addView(from,fromParams);dates.addView(to,toParams);root.addView(dates);
         from.setOnClickListener(v->pickDate(true,from,to));to.setOnClickListener(v->pickDate(false,from,to));
 
+        // Compact, four-option preset strip: month shortcuts first, then relative days.
         LinearLayout quickRanges=row();
+        quickRanges.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams quickParams=new LinearLayout.LayoutParams(-1,-2);
         quickParams.topMargin=dp(10);
-        Button dailyRange=button("Daily");
-        Button thisMonthRange=button("This month");
-        Button previousMonthRange=button("Previous month");
-        LinearLayout.LayoutParams quickButtonParams=new LinearLayout.LayoutParams(0,-2,1);
-        quickButtonParams.rightMargin=dp(4);
-        quickRanges.addView(dailyRange,new LinearLayout.LayoutParams(0,-2,1));
-        LinearLayout.LayoutParams monthButtonParams=new LinearLayout.LayoutParams(0,-2,1);
-        monthButtonParams.leftMargin=dp(4);monthButtonParams.rightMargin=dp(4);
-        quickRanges.addView(thisMonthRange,monthButtonParams);
-        LinearLayout.LayoutParams previousButtonParams=new LinearLayout.LayoutParams(0,-2,1);
-        previousButtonParams.leftMargin=dp(4);
-        quickRanges.addView(previousMonthRange,previousButtonParams);
+        Calendar current=Calendar.getInstance();
+        Calendar previous=(Calendar)current.clone();previous.add(Calendar.MONTH,-1);
+        String previousMonth=new SimpleDateFormat("MMM",Locale.US).format(previous.getTime()).toUpperCase(Locale.US);
+        String currentMonth=new SimpleDateFormat("MMM",Locale.US).format(current.getTime()).toUpperCase(Locale.US);
+        Button[] presets=new Button[]{
+                button(previousMonth+"\nLast month"),
+                button(currentMonth+"\nThis month"),
+                button("Yesterday"),
+                button("Today")
+        };
+        for(int i=0;i<presets.length;i++){
+            final int preset=i;
+            Button chip=presets[i];
+            chip.setTextSize(11);
+            chip.setMinHeight(dp(46));chip.setMinimumHeight(dp(46));
+            chip.setInsetTop(0);chip.setInsetBottom(0);
+            chip.setPadding(dp(2),dp(3),dp(2),dp(3));
+            chip.setCornerRadius(dp(12));
+            chip.setStrokeWidth(dp(1));
+            chip.setStrokeColor(ColorStateList.valueOf(selectedSpendingPreset==i?green:line));
+            chip.setBackgroundTintList(ColorStateList.valueOf(selectedSpendingPreset==i?green:(darkMode?0xFF1A241E:0xFFFFFFFF)));
+            chip.setTextColor(selectedSpendingPreset==i?0xFFFFFFFF:ink);
+            LinearLayout.LayoutParams chipParams=new LinearLayout.LayoutParams(0,dp(48),1);
+            if(i>0)chipParams.leftMargin=dp(5);
+            if(i<presets.length-1)chipParams.rightMargin=dp(1);
+            quickRanges.addView(chip,chipParams);
+            chip.setOnClickListener(v->selectSpendingRange(preset));
+        }
         root.addView(quickRanges,quickParams);
-        dailyRange.setOnClickListener(v->selectSpendingRange(0));
-        thisMonthRange.setOnClickListener(v->selectSpendingRange(1));
-        previousMonthRange.setOnClickListener(v->selectSpendingRange(2));
 
         ScrollView scroll=new ScrollView(this);
         LinearLayout.LayoutParams scp=new LinearLayout.LayoutParams(-1,0,1);scp.topMargin=dp(12);root.addView(scroll,scp);
@@ -483,19 +499,24 @@ public class MainActivity extends Activity {
     private void selectSpendingRange(int range){
         Calendar start=Calendar.getInstance();
         Calendar end=Calendar.getInstance();
-        if(range==0){
-            startDay(start);endDay(end);
-        }else if(range==1){
-            start.set(Calendar.DAY_OF_MONTH,1);startDay(start);endDay(end);
-        }else{
+        if(range==0){ // Previous calendar month
             start.set(Calendar.DAY_OF_MONTH,1);
             start.add(Calendar.MONTH,-1);
             end.setTimeInMillis(start.getTimeInMillis());
             end.set(Calendar.DAY_OF_MONTH,end.getActualMaximum(Calendar.DAY_OF_MONTH));
-            startDay(start);endDay(end);
+        }else if(range==1){ // Current calendar month through today
+            start.set(Calendar.DAY_OF_MONTH,1);
+        }else if(range==2){ // Yesterday
+            start.add(Calendar.DAY_OF_MONTH,-1);
+            end.setTimeInMillis(start.getTimeInMillis());
+        }else{ // Today
+            start.setTimeInMillis(System.currentTimeMillis());
+            end.setTimeInMillis(start.getTimeInMillis());
         }
+        startDay(start);endDay(end);
         rangeStart=start.getTimeInMillis();
         rangeEnd=end.getTimeInMillis();
+        selectedSpendingPreset=range;
         showSpending();
     }
 
@@ -506,6 +527,7 @@ public class MainActivity extends Activity {
             long value=chosen.getTimeInMillis();
             if(isStart){if(value>rangeEnd){Toast.makeText(this,"Start date must be on or before end date",Toast.LENGTH_SHORT).show();return;}rangeStart=value;from.setText("From: "+shortDate(value));}
             else{if(value<rangeStart){Toast.makeText(this,"End date must be on or after start date",Toast.LENGTH_SHORT).show();return;}rangeEnd=value;to.setText("To: "+shortDate(value));}
+            selectedSpendingPreset=-1;
             showSpending();
         },c.get(Calendar.YEAR),c.get(Calendar.MONTH),c.get(Calendar.DAY_OF_MONTH)).show();
     }
