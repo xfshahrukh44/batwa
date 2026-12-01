@@ -58,7 +58,7 @@ public class MainActivity extends AppCompatActivity {
     private String currentScreen = "home";
     private int selectedHour = 0, selectedMinute = 0;
     private long rangeStart, rangeEnd;
-    private int selectedSpendingPreset=2;
+    private int selectedSpendingPreset=1;
     private String homeSearchQuery = "";
     private GoogleSignInClient googleSignInClient;
     private ConnectivityManager connectivityManager;
