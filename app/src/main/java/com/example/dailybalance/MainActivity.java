@@ -3,6 +3,7 @@ package com.example.dailybalance;
 import android.app.Activity;
 import android.content.res.ColorStateList;
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
 import androidx.biometric.BiometricManager;
 import androidx.biometric.BiometricPrompt;
 import androidx.core.content.ContextCompat;
@@ -52,7 +53,7 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
 
-public class MainActivity extends Activity {
+public class MainActivity extends AppCompatActivity {
     private LinearLayout root;
     private String currentScreen = "home";
     private int selectedHour = 0, selectedMinute = 0;
@@ -149,7 +150,7 @@ public class MainActivity extends Activity {
     private LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
     private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
     private void pad(View v,int a,int b,int c,int d){v.setPadding(dp(a),dp(b),dp(c),dp(d));}
-    private Button button(String s){MaterialButton b=new MaterialButton(this);b.setText(s);b.setAllCaps(false);b.setCornerRadius(dp(14));b.setInsetTop(0);b.setInsetBottom(0);b.setRippleColor(ColorStateList.valueOf(0x3326734D));return b;}
+    private MaterialButton button(String s){MaterialButton b=new MaterialButton(this);b.setText(s);b.setAllCaps(false);b.setCornerRadius(dp(14));b.setInsetTop(0);b.setInsetBottom(0);b.setRippleColor(ColorStateList.valueOf(0x3326734D));return b;}
     private void safeInsets(LinearLayout target,int horizontal,int top,int bottom){
         target.setOnApplyWindowInsetsListener((v,insets)->{
             int t=0,b=0;
@@ -409,7 +410,7 @@ public class MainActivity extends Activity {
         Calendar previous=(Calendar)current.clone();previous.add(Calendar.MONTH,-1);
         String previousMonth=new SimpleDateFormat("MMM",Locale.US).format(previous.getTime()).toUpperCase(Locale.US);
         String currentMonth=new SimpleDateFormat("MMM",Locale.US).format(current.getTime()).toUpperCase(Locale.US);
-        Button[] presets=new Button[]{
+        MaterialButton[] presets=new MaterialButton[]{
                 button(previousMonth+"\nLast month"),
                 button(currentMonth+"\nThis month"),
                 button("Yesterday"),
@@ -417,7 +418,7 @@ public class MainActivity extends Activity {
         };
         for(int i=0;i<presets.length;i++){
             final int preset=i;
-            Button chip=presets[i];
+            MaterialButton chip=presets[i];
             chip.setTextSize(11);
             chip.setMinHeight(dp(46));chip.setMinimumHeight(dp(46));
             chip.setInsetTop(0);chip.setInsetBottom(0);
