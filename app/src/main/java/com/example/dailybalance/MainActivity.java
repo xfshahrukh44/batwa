@@ -90,10 +90,16 @@ public class MainActivity extends Activity {
         int authenticators=BiometricManager.Authenticators.BIOMETRIC_STRONG|BiometricManager.Authenticators.DEVICE_CREDENTIAL;
         int availability=biometricManager.canAuthenticate(authenticators);
         if(availability!=BiometricManager.BIOMETRIC_SUCCESS){
-            // Do not lock users out on devices without an enrolled biometric or secure screen lock.
-            Toast.makeText(this,"Set up a fingerprint or screen lock to protect Batwa",Toast.LENGTH_LONG).show();
-            authenticationPassed=true;
-            openAppAfterAuthentication();
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle("Secure Batwa")
+                    .setMessage("To protect your financial information, set up a fingerprint or a secure screen lock in Android settings before using Batwa.")
+                    .setPositiveButton("Open security settings",(dialog,which)->{
+                        try{startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS));}catch(Exception ignored){}
+                        finish();
+                    })
+                    .setNegativeButton("Exit",(dialog,which)->finish())
+                    .setCancelable(false)
+                    .show();
             return;
         }
         authenticationInProgress=true;
