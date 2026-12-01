@@ -3,6 +3,9 @@ package com.example.dailybalance;
 import android.app.Activity;
 import android.content.res.ColorStateList;
 import androidx.appcompat.app.AlertDialog;
+import androidx.biometric.BiometricManager;
+import androidx.biometric.BiometricPrompt;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -61,6 +64,8 @@ public class MainActivity extends Activity {
     private static final int RC_GOOGLE_SIGN_IN = 9107;
     private int ink=0xFF18352B, muted=0xFF718078, green=0xFF26734D, bg=0xFFF4F8F4, red=0xFFBA4A45, line=0xFFE1EAE2, paleGreen=0xFFE4F2E7;
     private boolean darkMode;
+    private boolean authenticationPassed=false;
+    private boolean authenticationInProgress=false;
 
     @Override public void onCreate(Bundle b) {
         boolean useDarkTheme=getSharedPreferences("daily_balance_store",MODE_PRIVATE).getBoolean("dark_mode",false);
@@ -76,7 +81,48 @@ public class MainActivity extends Activity {
         };
         updateSystemBars();
         Store.migrateOpeningBalance(this);
-        if (!Store.isSetup(this)) showOpeningSetup(); else { initRange(); maybeCatchUp(); showMain(); }
+        authenticateApp();
+    }
+
+    private void authenticateApp(){
+        if(authenticationPassed||authenticationInProgress)return;
+        BiometricManager biometricManager=BiometricManager.from(this);
+        int authenticators=BiometricManager.Authenticators.BIOMETRIC_STRONG|BiometricManager.Authenticators.DEVICE_CREDENTIAL;
+        int availability=biometricManager.canAuthenticate(authenticators);
+        if(availability!=BiometricManager.BIOMETRIC_SUCCESS){
+            // Do not lock users out on devices without an enrolled biometric or secure screen lock.
+            Toast.makeText(this,"Set up a fingerprint or screen lock to protect Batwa",Toast.LENGTH_LONG).show();
+            authenticationPassed=true;
+            openAppAfterAuthentication();
+            return;
+        }
+        authenticationInProgress=true;
+        java.util.concurrent.Executor executor=ContextCompat.getMainExecutor(this);
+        BiometricPrompt prompt=new BiometricPrompt(this,executor,new BiometricPrompt.AuthenticationCallback(){
+            @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result){
+                super.onAuthenticationSucceeded(result);
+                authenticationInProgress=false;
+                authenticationPassed=true;
+                openAppAfterAuthentication();
+            }
+            @Override public void onAuthenticationError(int errorCode,CharSequence errString){
+                super.onAuthenticationError(errorCode,errString);
+                authenticationInProgress=false;
+                Toast.makeText(MainActivity.this,"Batwa remains locked",Toast.LENGTH_SHORT).show();
+                finish();
+            }
+        });
+        BiometricPrompt.PromptInfo promptInfo=new BiometricPrompt.PromptInfo.Builder()
+                .setTitle("Unlock Batwa")
+                .setSubtitle("Authenticate to access your expenses")
+                .setAllowedAuthenticators(authenticators)
+                .build();
+        prompt.authenticate(promptInfo);
+    }
+
+    private void openAppAfterAuthentication(){
+        if(!Store.isSetup(this))showOpeningSetup();
+        else{initRange();maybeCatchUp();showMain();}
     }
     private void applyThemeColors(){
         darkMode=Store.prefs(this).getBoolean("dark_mode",false);
@@ -347,6 +393,26 @@ public class MainActivity extends Activity {
         dates.addView(from,fromParams);dates.addView(to,toParams);root.addView(dates);
         from.setOnClickListener(v->pickDate(true,from,to));to.setOnClickListener(v->pickDate(false,from,to));
 
+        LinearLayout quickRanges=row();
+        LinearLayout.LayoutParams quickParams=new LinearLayout.LayoutParams(-1,-2);
+        quickParams.topMargin=dp(10);
+        Button dailyRange=button("Daily");
+        Button thisMonthRange=button("This month");
+        Button previousMonthRange=button("Previous month");
+        LinearLayout.LayoutParams quickButtonParams=new LinearLayout.LayoutParams(0,-2,1);
+        quickButtonParams.rightMargin=dp(4);
+        quickRanges.addView(dailyRange,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout.LayoutParams monthButtonParams=new LinearLayout.LayoutParams(0,-2,1);
+        monthButtonParams.leftMargin=dp(4);monthButtonParams.rightMargin=dp(4);
+        quickRanges.addView(thisMonthRange,monthButtonParams);
+        LinearLayout.LayoutParams previousButtonParams=new LinearLayout.LayoutParams(0,-2,1);
+        previousButtonParams.leftMargin=dp(4);
+        quickRanges.addView(previousMonthRange,previousButtonParams);
+        root.addView(quickRanges,quickParams);
+        dailyRange.setOnClickListener(v->selectSpendingRange(0));
+        thisMonthRange.setOnClickListener(v->selectSpendingRange(1));
+        previousMonthRange.setOnClickListener(v->selectSpendingRange(2));
+
         ScrollView scroll=new ScrollView(this);
         LinearLayout.LayoutParams scp=new LinearLayout.LayoutParams(-1,0,1);scp.topMargin=dp(12);root.addView(scroll,scp);
         LinearLayout list=column();scroll.addView(list);
@@ -406,6 +472,25 @@ public class MainActivity extends Activity {
         new MaterialAlertDialogBuilder(this).setTitle(tagName+" · "+count+" transactions")
                 .setMessage("Date range: "+shortDate(rangeStart)+" – "+shortDate(rangeEnd)+"\nTotal: "+Store.money(total))
                 .setView(scroll).setPositiveButton("Close",null).show();
+    }
+
+    private void selectSpendingRange(int range){
+        Calendar start=Calendar.getInstance();
+        Calendar end=Calendar.getInstance();
+        if(range==0){
+            startDay(start);endDay(end);
+        }else if(range==1){
+            start.set(Calendar.DAY_OF_MONTH,1);startDay(start);endDay(end);
+        }else{
+            start.set(Calendar.DAY_OF_MONTH,1);
+            start.add(Calendar.MONTH,-1);
+            end.setTimeInMillis(start.getTimeInMillis());
+            end.set(Calendar.DAY_OF_MONTH,end.getActualMaximum(Calendar.DAY_OF_MONTH));
+            startDay(start);endDay(end);
+        }
+        rangeStart=start.getTimeInMillis();
+        rangeEnd=end.getTimeInMillis();
+        showSpending();
     }
 
     private void pickDate(boolean isStart,Button from,Button to){
