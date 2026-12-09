@@ -68,6 +68,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean darkMode;
     private boolean authenticationPassed=false;
     private boolean authenticationInProgress=false;
+    private static boolean skipAuthenticationForThemeChange=false;
 
     @Override public void onCreate(Bundle b) {
         boolean useDarkTheme=getSharedPreferences("daily_balance_store",MODE_PRIVATE).getBoolean("dark_mode",false);
@@ -83,7 +84,11 @@ public class MainActivity extends AppCompatActivity {
         };
         updateSystemBars();
         Store.migrateOpeningBalance(this);
-        authenticateApp();
+        if(skipAuthenticationForThemeChange){
+            skipAuthenticationForThemeChange=false;
+            authenticationPassed=true;
+            openAppAfterAuthentication();
+        }else authenticateApp();
     }
 
     private void authenticateApp(){
@@ -143,6 +148,7 @@ public class MainActivity extends AppCompatActivity {
     }
     private void toggleDarkMode(){
         Store.prefs(this).edit().putBoolean("dark_mode",!darkMode).apply();
+        skipAuthenticationForThemeChange=true;
         recreate();
     }
     private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + .5f); }
@@ -243,8 +249,8 @@ public class MainActivity extends AppCompatActivity {
         new MaterialAlertDialogBuilder(this).setTitle("Edit starting balance").setMessage("Changing this amount adjusts your current balance by the difference. Your expenses and daily credits remain unchanged.").setView(box).setNegativeButton("Cancel",null).setPositiveButton("Save",(d,w)->{Double n=number(amount.getText().toString());if(n==null||n<0){Toast.makeText(this,"Enter a valid amount",Toast.LENGTH_SHORT).show();return;}Store.changeOpeningBalance(this,n);showMain();}).show();
     }
     private void showExpenseDialog(){
-        LinearLayout box=column();pad(box,20,2,20,0);EditText amount=field("Amount (PKR)",true);EditText desc=field("Description",false);AutoCompleteTextView tag=new AutoCompleteTextView(this);tag.setSingleLine(true);tag.setHint("Tag (optional â€” creates new tags)");tag.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        JSONArray tags=Store.tags(this);String[] names=new String[tags.length()];for(int i=0;i<tags.length();i++)names[i]=tags.optJSONObject(i).optString("name");tag.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_dropdown_item_1line,names));
+        LinearLayout box=column();pad(box,20,2,20,0);EditText amount=field("Amount (PKR)",true);EditText desc=field("Description",false);AutoCompleteTextView tag=new AutoCompleteTextView(this);tag.setSingleLine(true);tag.setHint("Search or choose tag (optional)");tag.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);tag.setThreshold(0);tag.setOnClickListener(v->tag.showDropDown());tag.setOnFocusChangeListener((v,hasFocus)->{if(hasFocus)tag.post(tag::showDropDown);});
+        JSONArray tags=Store.tags(this);String[] names=new String[tags.length()];for(int i=0;i<tags.length();i++){org.json.JSONObject item=tags.optJSONObject(i);names[i]=item==null?"":item.optString("name");}tag.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_dropdown_item_1line,names));tag.setDropDownHeight(dp(240));
         CheckBox debit=new CheckBox(this);debit.setText("Debit (subtract from balance)");debit.setTextColor(ink);debit.setTextSize(14);debit.setButtonTintList(ColorStateList.valueOf(green));debit.setChecked(true);
         box.addView(amount);box.addView(desc);box.addView(tag);LinearLayout.LayoutParams debitParams=new LinearLayout.LayoutParams(-1,-2);debitParams.topMargin=dp(8);box.addView(debit,debitParams);
         new MaterialAlertDialogBuilder(this).setTitle("Add transaction").setView(box).setNegativeButton("Cancel",null).setPositiveButton("Add",(d,w)->{Double n=number(amount.getText().toString());String label=desc.getText().toString().trim(),tagName=tag.getText().toString().trim();if(n==null||n<=0||label.isEmpty()){Toast.makeText(this,"Enter an amount and description",Toast.LENGTH_SHORT).show();return;}if(!tagName.isEmpty()&&!Store.hasTag(this,tagName))Store.saveTag(this,tagName,"\\uD83C\\uDFF7\\uFE0F");double signedAmount=debit.isChecked()?-n:n;Store.addTransaction(this,label,signedAmount,System.currentTimeMillis(),tagName);showMain();}).show();
