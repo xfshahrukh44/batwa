@@ -59,7 +59,6 @@ final class SyncManager {
             Store.mergeCloudData(context, transactions, tags, deletedTransactions, deletedTags, firstSyncForAccount);
             return uploadLocal(context, root).onSuccessTask(SYNC_EXECUTOR, ignored -> {
                 Store.markSyncComplete(context, user.getUid());
-                Store.markLastSyncSuccess(context,user.getUid(),System.currentTimeMillis());
                 return Tasks.<Void>forResult(null);
             });
         }).addOnCompleteListener(task -> {
