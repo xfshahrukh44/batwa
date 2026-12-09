@@ -250,7 +250,21 @@ public class MainActivity extends AppCompatActivity {
     }
     private void showExpenseDialog(){
         LinearLayout box=column();pad(box,20,2,20,0);EditText amount=field("Amount (PKR)",true);EditText desc=field("Description",false);AutoCompleteTextView tag=new AutoCompleteTextView(this);tag.setSingleLine(true);tag.setHint("Search or choose tag (optional)");tag.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);tag.setThreshold(0);tag.setOnClickListener(v->tag.showDropDown());tag.setOnFocusChangeListener((v,hasFocus)->{if(hasFocus)tag.post(tag::showDropDown);});
-        JSONArray tags=Store.tags(this);String[] names=new String[tags.length()];for(int i=0;i<tags.length();i++){org.json.JSONObject item=tags.optJSONObject(i);names[i]=item==null?"":item.optString("name");}tag.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_dropdown_item_1line,names));tag.setDropDownHeight(dp(240));
+        JSONArray tags=Store.tags(this);String[] names=new String[tags.length()];for(int i=0;i<tags.length();i++){org.json.JSONObject item=tags.optJSONObject(i);names[i]=item==null?"":item.optString("name");}tag.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_dropdown_item_1line,names){
+            private View tagRow(int position,View convertView){
+                TextView row=convertView instanceof TextView?(TextView)convertView:new TextView(MainActivity.this);
+                String name=getItem(position);
+                row.setText(Store.tagIcon(MainActivity.this,name)+"  "+name);
+                row.setTextSize(14);
+                row.setTextColor(ink);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(dp(12),dp(10),dp(12),dp(10));
+                row.setMinHeight(dp(44));
+                return row;
+            }
+            @Override public View getView(int position,View convertView,android.view.ViewGroup parent){return tagRow(position,convertView);}
+            @Override public View getDropDownView(int position,View convertView,android.view.ViewGroup parent){return tagRow(position,convertView);}
+        });tag.setDropDownHeight(dp(240));
         CheckBox debit=new CheckBox(this);debit.setText("Debit (subtract from balance)");debit.setTextColor(ink);debit.setTextSize(14);debit.setButtonTintList(ColorStateList.valueOf(green));debit.setChecked(true);
         box.addView(amount);box.addView(desc);box.addView(tag);LinearLayout.LayoutParams debitParams=new LinearLayout.LayoutParams(-1,-2);debitParams.topMargin=dp(8);box.addView(debit,debitParams);
         new MaterialAlertDialogBuilder(this).setTitle("Add transaction").setView(box).setNegativeButton("Cancel",null).setPositiveButton("Add",(d,w)->{Double n=number(amount.getText().toString());String label=desc.getText().toString().trim(),tagName=tag.getText().toString().trim();if(n==null||n<=0||label.isEmpty()){Toast.makeText(this,"Enter an amount and description",Toast.LENGTH_SHORT).show();return;}if(!tagName.isEmpty()&&!Store.hasTag(this,tagName))Store.saveTag(this,tagName,"\\uD83C\\uDFF7\\uFE0F");double signedAmount=debit.isChecked()?-n:n;Store.addTransaction(this,label,signedAmount,System.currentTimeMillis(),tagName);showMain();}).show();
