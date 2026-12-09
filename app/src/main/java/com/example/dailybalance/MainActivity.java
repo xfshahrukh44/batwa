@@ -704,7 +704,7 @@ public class MainActivity extends AppCompatActivity {
                         dialog.dismiss();showMain();
                         if(deleted!=null){
                             Snackbar.make(root,"Transaction deleted",Snackbar.LENGTH_LONG)
-                                    .setAction("UNDO",v->{
+                                     .setAction("UNDO",undoView->{
                                         Store.undoTransaction(this,deleted);
                                         syncFailed=false;showMain();syncIfSignedIn();
                                     }).show();
