@@ -291,7 +291,7 @@ public class Store {
         for(int i=0;i<allDeletedTags.length();i++){JSONObject o=allDeletedTags.optJSONObject(i);if(o!=null&&!o.optString("id","").isEmpty())deletedTag.add(o.optString("id"));}
         for(int i=0;i<cloudDeletedTags.length();i++){JSONObject o=cloudDeletedTags.optJSONObject(i);if(o!=null&&!o.optString("id","").isEmpty()&&deletedTag.add(o.optString("id"))){allDeletedTags.put(o);}}
         for(int i=0;i<localTransactions.length();i++){JSONObject o=localTransactions.optJSONObject(i);if(o!=null)txMap.put(o.optString("id"),o);}
-        for(int i=0;i<cloudTransactions.length();i++){JSONObject o=cloudTransactions.optJSONObject(i);if(o==null)continue;String id=o.optString("id","");if(id.isEmpty())continue;JSONObject old=txMap.get(id);if(old==null||preferCloudOnFirstSync||o.optLong("updatedAt",0)>old.optLong("updatedAt",0))txMap.put(id,o);}
+        for(int i=0;i<cloudTransactions.length();i++){JSONObject o=cloudTransactions.optJSONObject(i);if(o==null)continue;String id=o.optString("id","");if(id.isEmpty())continue;JSONObject old=txMap.get(id);if(old==null||o.optLong("updatedAt",0)>old.optLong("updatedAt",0))txMap.put(id,o);}
         // A restored record with a newer update timestamp supersedes an older cloud tombstone.
         JSONArray activeDeletedTx=new JSONArray();
         for(int i=0;i<allDeletedTx.length();i++){
