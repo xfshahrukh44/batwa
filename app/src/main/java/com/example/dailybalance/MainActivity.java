@@ -38,6 +38,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.navigation.NavigationBarView;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.GoogleAuthProvider;
@@ -63,6 +64,8 @@ public class MainActivity extends AppCompatActivity {
     private GoogleSignInClient googleSignInClient;
     private ConnectivityManager connectivityManager;
     private ConnectivityManager.NetworkCallback networkCallback;
+    private TextView syncStatusView;
+    private boolean syncFailed=false;
     private static final int RC_GOOGLE_SIGN_IN = 9107;
     private int ink=0xFF18352B, muted=0xFF718078, green=0xFF26734D, bg=0xFFF4F8F4, red=0xFFBA4A45, line=0xFFE1EAE2, paleGreen=0xFFE4F2E7;
     private boolean darkMode;
@@ -81,6 +84,7 @@ public class MainActivity extends AppCompatActivity {
         connectivityManager=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
         networkCallback=new ConnectivityManager.NetworkCallback(){
             @Override public void onAvailable(Network network){runOnUiThread(()->syncIfSignedIn());}
+            @Override public void onLost(Network network){runOnUiThread(()->refreshSyncStatus());}
         };
         updateSystemBars();
         Store.migrateOpeningBalance(this);
@@ -213,6 +217,11 @@ public class MainActivity extends AppCompatActivity {
         Button theme=button(darkMode?"\u2600":"\u263E");theme.setContentDescription("Toggle dark mode");theme.setMinWidth(dp(42));theme.setMinimumWidth(dp(42));top.addView(theme);theme.setOnClickListener(v->toggleDarkMode());
         View themeSpace=new View(this);top.addView(themeSpace,new LinearLayout.LayoutParams(dp(6),1));
         Button add=button("+  Add transaction");add.setTextColor(0xFFFFFFFF);top.addView(add);root.addView(top,new LinearLayout.LayoutParams(-1,-2));add.setOnClickListener(v->showExpenseDialog());
+        syncStatusView=text("",11,muted);
+        LinearLayout.LayoutParams syncStatusParams=new LinearLayout.LayoutParams(-1,-2);
+        syncStatusParams.topMargin=dp(3);syncStatusParams.bottomMargin=dp(2);
+        root.addView(syncStatusView,syncStatusParams);
+        refreshSyncStatus();
         syncIfSignedIn();
         MaterialCardView balanceCard=card();balanceCard.setCardBackgroundColor(paleGreen);LinearLayout balanceBox=column();pad(balanceBox,18,18,18,18);
         TextView label=text("CURRENT BALANCE",11,muted);label.setGravity(Gravity.CENTER);balanceBox.addView(label);
@@ -248,34 +257,93 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout box=column();pad(box,20,4,20,0);EditText amount=field("Starting balance in PKR",true);amount.setText(String.valueOf(Store.openingBalance(this)));box.addView(amount);
         new MaterialAlertDialogBuilder(this).setTitle("Edit starting balance").setMessage("Changing this amount adjusts your current balance by the difference. Your expenses and daily credits remain unchanged.").setView(box).setNegativeButton("Cancel",null).setPositiveButton("Save",(d,w)->{Double n=number(amount.getText().toString());if(n==null||n<0){Toast.makeText(this,"Enter a valid amount",Toast.LENGTH_SHORT).show();return;}Store.changeOpeningBalance(this,n);showMain();}).show();
     }
-    private void showExpenseDialog(){
-        LinearLayout box=column();pad(box,20,2,20,0);EditText amount=field("Amount (PKR)",true);EditText desc=field("Description",false);AutoCompleteTextView tag=new AutoCompleteTextView(this);tag.setSingleLine(true);tag.setHint("Search or choose tag (optional)");tag.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);tag.setThreshold(0);tag.setOnClickListener(v->tag.showDropDown());tag.setOnFocusChangeListener((v,hasFocus)->{if(hasFocus)tag.post(tag::showDropDown);});
-        JSONArray tags=Store.tags(this);String[] names=new String[tags.length()];for(int i=0;i<tags.length();i++){org.json.JSONObject item=tags.optJSONObject(i);names[i]=item==null?"":item.optString("name");}tag.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_dropdown_item_1line,names){
+    private String[] recentFirstTagNames(JSONArray tags){
+        java.util.ArrayList<String> ordered=new java.util.ArrayList<>();
+        for(String recent:Store.recentTags(this)){
+            for(int i=0;i<tags.length();i++){
+                JSONObject item=tags.optJSONObject(i);
+                if(item!=null&&item.optString("name","").equalsIgnoreCase(recent)){
+                    if(!ordered.contains(item.optString("name")))ordered.add(item.optString("name"));
+                    break;
+                }
+            }
+        }
+        for(int i=0;i<tags.length();i++){
+            JSONObject item=tags.optJSONObject(i);if(item==null)continue;
+            String name=item.optString("name","");
+            boolean found=false;for(String existing:ordered)if(existing.equalsIgnoreCase(name)){found=true;break;}
+            if(!found&&!name.isEmpty())ordered.add(name);
+        }
+        return ordered.toArray(new String[0]);
+    }
+
+    private ArrayAdapter<String> createTagAdapter(String[] names){
+        return new ArrayAdapter<String>(this,android.R.layout.simple_dropdown_item_1line,names){
             private View tagRow(int position,View convertView){
                 TextView row=convertView instanceof TextView?(TextView)convertView:new TextView(MainActivity.this);
                 String name=getItem(position);
                 row.setText(Store.tagIcon(MainActivity.this,name)+"  "+name);
-                row.setTextSize(14);
-                row.setTextColor(ink);
-                row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(dp(12),dp(10),dp(12),dp(10));
-                row.setMinHeight(dp(44));
+                row.setTextSize(14);row.setTextColor(ink);row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(dp(12),dp(10),dp(12),dp(10));row.setMinHeight(dp(44));
                 return row;
             }
             @Override public View getView(int position,View convertView,android.view.ViewGroup parent){return tagRow(position,convertView);}
             @Override public View getDropDownView(int position,View convertView,android.view.ViewGroup parent){return tagRow(position,convertView);}
-        });tag.setDropDownHeight(dp(240));
+        };
+    }
+
+    private void showExpenseDialog(){
+        LinearLayout box=column();pad(box,20,2,20,0);EditText amount=field("Amount (PKR)",true);EditText desc=field("Description",false);AutoCompleteTextView tag=new AutoCompleteTextView(this);tag.setSingleLine(true);tag.setHint("Search or choose tag (optional)");tag.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);tag.setThreshold(0);tag.setOnClickListener(v->tag.showDropDown());tag.setOnFocusChangeListener((v,hasFocus)->{if(hasFocus)tag.post(tag::showDropDown);});
+        JSONArray tags=Store.tags(this);String[] names=recentFirstTagNames(tags);tag.setAdapter(createTagAdapter(names));tag.setDropDownHeight(dp(240));
         CheckBox debit=new CheckBox(this);debit.setText("Debit (subtract from balance)");debit.setTextColor(ink);debit.setTextSize(14);debit.setButtonTintList(ColorStateList.valueOf(green));debit.setChecked(true);
         box.addView(amount);box.addView(desc);box.addView(tag);LinearLayout.LayoutParams debitParams=new LinearLayout.LayoutParams(-1,-2);debitParams.topMargin=dp(8);box.addView(debit,debitParams);
         new MaterialAlertDialogBuilder(this).setTitle("Add transaction").setView(box).setNegativeButton("Cancel",null).setPositiveButton("Add",(d,w)->{Double n=number(amount.getText().toString());String label=desc.getText().toString().trim(),tagName=tag.getText().toString().trim();if(n==null||n<=0||label.isEmpty()){Toast.makeText(this,"Enter an amount and description",Toast.LENGTH_SHORT).show();return;}if(!tagName.isEmpty()&&!Store.hasTag(this,tagName))Store.saveTag(this,tagName,"\\uD83C\\uDFF7\\uFE0F");double signedAmount=debit.isChecked()?-n:n;Store.addTransaction(this,label,signedAmount,System.currentTimeMillis(),tagName);showMain();}).show();
     }
 
 
-    private void syncIfSignedIn(){
-        if(FirebaseAuth.getInstance().getCurrentUser()!=null){
-            SyncManager.sync(this).addOnFailureListener(error ->
-                    Toast.makeText(this,"Sync paused: "+error.getMessage(),Toast.LENGTH_LONG).show());
+    private boolean isNetworkAvailable(){
+        try{
+            android.net.NetworkInfo info=connectivityManager==null?null:connectivityManager.getActiveNetworkInfo();
+            return info!=null&&info.isConnected();
+        }catch(Exception ignored){return false;}
+    }
+
+    private void refreshSyncStatus(){
+        if(syncStatusView==null)return;
+        FirebaseAuth auth=FirebaseAuth.getInstance();
+        if(auth.getCurrentUser()==null){
+            syncStatusView.setText("Local only · sign in to sync");syncStatusView.setTextColor(muted);return;
         }
+        if(!isNetworkAvailable()){
+            syncStatusView.setText("●  Offline · changes saved locally");syncStatusView.setTextColor(muted);return;
+        }
+        if(SyncManager.isSyncing()){
+            syncStatusView.setText("●  Syncing…");syncStatusView.setTextColor(green);return;
+        }
+        if(syncFailed){
+            syncStatusView.setText("●  Sync paused · changes saved locally");syncStatusView.setTextColor(muted);return;
+        }
+        long last=Store.lastSyncSuccessAt(this,auth.getCurrentUser().getUid());
+        if(last<=0)syncStatusView.setText("●  Ready to sync");
+        else{
+            long age=Math.max(0,System.currentTimeMillis()-last);
+            String when=age<60_000?"Just now":new SimpleDateFormat("h:mm a",Locale.US).format(new Date(last));
+            syncStatusView.setText("●  Synced · "+when);
+        }
+        syncStatusView.setTextColor(green);
+    }
+
+    private void syncIfSignedIn(){
+        if(FirebaseAuth.getInstance().getCurrentUser()==null||!isNetworkAvailable()){
+            refreshSyncStatus();return;
+        }
+        syncFailed=false;refreshSyncStatus();
+        SyncManager.sync(this)
+                .addOnSuccessListener(ignored->{syncFailed=false;refreshSyncStatus();})
+                .addOnFailureListener(error->{
+                    syncFailed=true;refreshSyncStatus();
+                    Toast.makeText(this,"Sync paused: "+error.getMessage(),Toast.LENGTH_LONG).show();
+                });
     }
 
     private void showAccountDialog(){
@@ -600,9 +668,9 @@ public class MainActivity extends AppCompatActivity {
         description.setText(transaction.optString("description",""));
         AutoCompleteTextView tag=new AutoCompleteTextView(this);
         tag.setSingleLine(true);tag.setHint("Tag (optional)");tag.setText(transaction.optString("tag",""));
-        JSONArray tags=Store.tags(this);String[] names=new String[tags.length()];
-        for(int i=0;i<tags.length();i++){JSONObject t=tags.optJSONObject(i);names[i]=t==null?"":t.optString("name");}
-        tag.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_dropdown_item_1line,names));
+        JSONArray tags=Store.tags(this);String[] names=recentFirstTagNames(tags);
+        tag.setThreshold(0);tag.setOnClickListener(v->tag.showDropDown());
+        tag.setAdapter(createTagAdapter(names));tag.setDropDownHeight(dp(240));
         Calendar timestamp=Calendar.getInstance();timestamp.setTimeInMillis(transaction.optLong("time",System.currentTimeMillis()));
         Button dateTime=button("Date & time: "+Store.date(timestamp.getTimeInMillis()));
         amount.setHint("Amount (use minus for expense)");box.addView(amount);box.addView(description);box.addView(tag);box.addView(dateTime);
@@ -632,7 +700,15 @@ public class MainActivity extends AppCompatActivity {
                 new MaterialAlertDialogBuilder(this).setTitle("Delete transaction?")
                     .setMessage("This will remove the transaction and adjust your balance.")
                     .setNegativeButton("Cancel",null).setPositiveButton("Delete",(d,w)->{
-                        Store.deleteTransaction(this,index);dialog.dismiss();showMain();
+                        JSONObject deleted=Store.deleteTransaction(this,index);
+                        dialog.dismiss();showMain();
+                        if(deleted!=null){
+                            Snackbar.make(root,"Transaction deleted",Snackbar.LENGTH_LONG)
+                                    .setAction("UNDO",v->{
+                                        Store.undoTransaction(this,deleted);
+                                        syncFailed=false;showMain();syncIfSignedIn();
+                                    }).show();
+                        }
                     }).show());
         });
         dialog.show();
