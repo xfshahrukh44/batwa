@@ -103,6 +103,30 @@ public class Store {
         catch (Exception e) { return new JSONArray(); }
     }
 
+    static void recordRecentTag(Context c,String name){
+        if(name==null||name.trim().isEmpty())return;
+        String value=name.trim();
+        JSONArray old;
+        try{old=new JSONArray(prefs(c).getString("recent_tags","[]"));}catch(Exception e){old=new JSONArray();}
+        JSONArray next=new JSONArray();next.put(value);
+        for(int i=0;i<old.length()&&next.length()<5;i++){
+            String existing=old.optString(i,"");
+            if(!existing.isEmpty()&&!existing.equalsIgnoreCase(value))next.put(existing);
+        }
+        prefs(c).edit().putString("recent_tags",next.toString()).apply();
+    }
+
+    static java.util.List<String> recentTags(Context c){
+        java.util.List<String> result=new java.util.ArrayList<>();
+        JSONArray recent;
+        try{recent=new JSONArray(prefs(c).getString("recent_tags","[]"));}catch(Exception e){recent=new JSONArray();}
+        for(int i=0;i<recent.length();i++){
+            String name=recent.optString(i,"");
+            if(!name.isEmpty()&&hasTag(c,name))result.add(name);
+        }
+        return result;
+    }
+
     private static void recordDeletedTransaction(Context c, String id) {
         if (id == null || id.isEmpty()) return;
         JSONArray deleted = deletedTransactionTombstones(c);
@@ -116,6 +140,7 @@ public class Store {
     }
     static void addTransaction(Context c, String description, double amount, long time) { addTransaction(c, description, amount, time, ""); }
     static void addTransaction(Context c, String description, double amount, long time, String tag) {
+        recordRecentTag(c,tag);
         JSONArray old = transactions(c); JSONArray next = new JSONArray();
         try {
             JSONObject item = new JSONObject(); item.put("id", UUID.randomUUID().toString()); item.put("createdAt", System.currentTimeMillis()); item.put("updatedAt", System.currentTimeMillis()); item.put("description", description); item.put("amount", amount); item.put("time", time); item.put("tag", tag == null ? "" : tag.trim()); next.put(item);
@@ -126,6 +151,7 @@ public class Store {
     }
     /** Update a transaction and apply only the amount difference to the running balance. */
     static void updateTransaction(Context c, int index, String description, double amount, long time, String tag) {
+        recordRecentTag(c,tag);
         JSONArray old=transactions(c), next=new JSONArray();
         double delta=0;
         for(int i=0;i<old.length();i++){
@@ -144,13 +170,42 @@ public class Store {
     }
 
     /** Delete a transaction and reverse its contribution to the running balance. */
-    static void deleteTransaction(Context c, int index) {
-        JSONArray old=transactions(c), next=new JSONArray();double removed=0;
+    static JSONObject deleteTransaction(Context c, int index) {
+        JSONArray old=transactions(c), next=new JSONArray();double removed=0;JSONObject deletedItem=null;
         for(int i=0;i<old.length();i++){
             JSONObject item=old.optJSONObject(i);if(item==null)continue;
-            if(i==index){removed=item.optDouble("amount",0);recordDeletedTransaction(c,item.optString("id",""));}else next.put(item);
+            if(i==index){removed=item.optDouble("amount",0);deletedItem=item;recordDeletedTransaction(c,item.optString("id",""));}else next.put(item);
         }
         prefs(c).edit().putLong("balance",Double.doubleToLongBits(balance(c)-removed)).putString("transactions",next.toString()).apply();
+        return deletedItem;
+    }
+
+    /** Restore the exact transaction identity and balance contribution after an Undo action. */
+    static synchronized void undoTransaction(Context c,JSONObject deletedItem){
+        if(deletedItem==null)return;
+        String id=deletedItem.optString("id","");
+        if(id.isEmpty())return;
+        JSONArray current=transactions(c),restored=new JSONArray();
+        boolean alreadyPresent=false;
+        for(int i=0;i<current.length();i++){
+            JSONObject item=current.optJSONObject(i);if(item==null)continue;
+            if(id.equals(item.optString("id","")))alreadyPresent=true;
+            restored.put(item);
+        }
+        if(alreadyPresent)return;
+        try{deletedItem.put("updatedAt",System.currentTimeMillis());}catch(Exception ignored){}
+        restored.put(deletedItem);
+        java.util.List<JSONObject> sorted=localTransactionsAsList(restored);
+        java.util.Collections.sort(sorted,(a,b)->Long.compare(b.optLong("time",0),a.optLong("time",0)));
+        JSONArray ordered=new JSONArray();for(JSONObject item:sorted)ordered.put(item);
+        JSONArray tombstones=deletedTransactionTombstones(c),remaining=new JSONArray();
+        for(int i=0;i<tombstones.length();i++){
+            JSONObject tombstone=tombstones.optJSONObject(i);
+            if(tombstone!=null&&!id.equals(tombstone.optString("id","")))remaining.put(tombstone);
+        }
+        prefs(c).edit().putString("transactions",ordered.toString())
+                .putString("deleted_transaction_ids",remaining.toString())
+                .putLong("balance",Double.doubleToLongBits(balance(c)+deletedItem.optDouble("amount",0))).apply();
     }
 
     static void renameTagInTransactions(Context c, String oldName, String newName) {
@@ -218,6 +273,15 @@ public class Store {
         clearTagFromTransactions(c,name);
     }
     /** Merge cloud records additively. Existing local rows are never discarded unless a deletion tombstone exists. */
+    static void markLastSyncSuccess(Context c,String uid,long time){
+        if(uid==null||uid.isEmpty())return;
+        prefs(c).edit().putLong("last_sync_success_"+uid,time).apply();
+    }
+    static long lastSyncSuccessAt(Context c,String uid){
+        if(uid==null||uid.isEmpty())return 0;
+        return prefs(c).getLong("last_sync_success_"+uid,0);
+    }
+
     static boolean hasCompletedSync(Context c,String uid) {
         return prefs(c).getBoolean("sync_completed_"+uid,false);
     }
@@ -237,7 +301,17 @@ public class Store {
         for(int i=0;i<allDeletedTags.length();i++){JSONObject o=allDeletedTags.optJSONObject(i);if(o!=null&&!o.optString("id","").isEmpty())deletedTag.add(o.optString("id"));}
         for(int i=0;i<cloudDeletedTags.length();i++){JSONObject o=cloudDeletedTags.optJSONObject(i);if(o!=null&&!o.optString("id","").isEmpty()&&deletedTag.add(o.optString("id"))){allDeletedTags.put(o);}}
         for(int i=0;i<localTransactions.length();i++){JSONObject o=localTransactions.optJSONObject(i);if(o!=null)txMap.put(o.optString("id"),o);}
-        for(int i=0;i<cloudTransactions.length();i++){JSONObject o=cloudTransactions.optJSONObject(i);if(o==null)continue;String id=o.optString("id","");if(id.isEmpty()||deletedTx.contains(id))continue;JSONObject old=txMap.get(id);if(old==null||preferCloudOnFirstSync||o.optLong("updatedAt",0)>old.optLong("updatedAt",0))txMap.put(id,o);}
+        for(int i=0;i<cloudTransactions.length();i++){JSONObject o=cloudTransactions.optJSONObject(i);if(o==null)continue;String id=o.optString("id","");if(id.isEmpty())continue;JSONObject old=txMap.get(id);if(old==null||o.optLong("updatedAt",0)>old.optLong("updatedAt",0))txMap.put(id,o);}
+        // A restored transaction with a newer update timestamp supersedes an older cloud deletion tombstone.
+        JSONArray activeDeletionTombstones=new JSONArray();
+        for(int i=0;i<allDeletedTx.length();i++){
+            JSONObject tombstone=allDeletedTx.optJSONObject(i);if(tombstone==null)continue;
+            String id=tombstone.optString("id","");JSONObject candidate=txMap.get(id);
+            if(candidate!=null&&candidate.optLong("updatedAt",0)>tombstone.optLong("deletedAt",0))continue;
+            activeDeletionTombstones.put(tombstone);
+        }
+        allDeletedTx=activeDeletionTombstones;deletedTx.clear();
+        for(int i=0;i<allDeletedTx.length();i++){JSONObject tombstone=allDeletedTx.optJSONObject(i);if(tombstone!=null&&!tombstone.optString("id","").isEmpty())deletedTx.add(tombstone.optString("id"));}
         double before=0,after=0;for(JSONObject o:localTransactionsAsList(localTransactions))before+=o.optDouble("amount",0);
         JSONArray mergedTx=new JSONArray();
         for(JSONObject o:txMap.values()){if(deletedTx.contains(o.optString("id","")))continue;mergedTx.put(o);after+=o.optDouble("amount",0);}
