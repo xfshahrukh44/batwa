@@ -3,6 +3,7 @@ name: Android build
 on:
   push:
     branches:
+      - master
       - codex/firestore-sync
   pull_request:
     branches:
