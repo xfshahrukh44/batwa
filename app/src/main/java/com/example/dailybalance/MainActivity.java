@@ -238,11 +238,18 @@ public class MainActivity extends AppCompatActivity {
         txHeading.addView(search);
         search.setOnClickListener(v->showTransactionSearch());
         if(!homeSearchQuery.isEmpty()){
-            Button clearSearch=button("\u00D7");
-            clearSearch.setTextSize(22);clearSearch.setContentDescription("Clear search");
+            MaterialButton clearSearch=button("\u00D7");
+            clearSearch.setTextSize(22);clearSearch.setTextColor(red);
+            clearSearch.setContentDescription("Clear search");
             clearSearch.setMinWidth(dp(44));clearSearch.setMinimumWidth(dp(44));
+            clearSearch.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
+            clearSearch.setStrokeColor(ColorStateList.valueOf(green));
+            clearSearch.setStrokeWidth(dp(1));
+            clearSearch.setCornerRadius(dp(14));
             clearSearch.setOnClickListener(v->{homeSearchQuery="";showMain();});
-            txHeading.addView(clearSearch);
+            LinearLayout.LayoutParams clearParams=new LinearLayout.LayoutParams(-2,-2);
+            clearParams.leftMargin=dp(8);
+            txHeading.addView(clearSearch,clearParams);
         }
         root.addView(txHeading);
         JSONArray arr=Store.transactions(this);
