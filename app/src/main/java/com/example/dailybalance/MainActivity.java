@@ -237,6 +237,13 @@ public class MainActivity extends AppCompatActivity {
         search.setMinWidth(dp(44));search.setMinimumWidth(dp(44));
         txHeading.addView(search);
         search.setOnClickListener(v->showTransactionSearch());
+        if(!homeSearchQuery.isEmpty()){
+            Button clearSearch=button("\u00D7");
+            clearSearch.setTextSize(22);clearSearch.setContentDescription("Clear search");
+            clearSearch.setMinWidth(dp(44));clearSearch.setMinimumWidth(dp(44));
+            clearSearch.setOnClickListener(v->{homeSearchQuery="";showMain();});
+            txHeading.addView(clearSearch);
+        }
         root.addView(txHeading);
         JSONArray arr=Store.transactions(this);
         RecyclerView transactionList=new RecyclerView(this);
