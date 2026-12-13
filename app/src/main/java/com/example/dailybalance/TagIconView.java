@@ -15,8 +15,8 @@ import java.util.Locale;
  * Unknown/custom tags keep their saved emoji, so existing user data remains intact.
  */
 public final class TagIconView extends View {
-    private static Bitmap atlas;
-    private static final int CELL = 80;
+    private static Bitmap[] atlases;
+    private static final int CELL = 64;
     private final Paint imagePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
     private final Paint emojiPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Rect source = new Rect();
@@ -26,9 +26,16 @@ public final class TagIconView extends View {
 
     public TagIconView(Context context, String tagName, String fallbackEmoji) {
         super(context);
-        if (atlas == null) {
+        if (atlases == null) {
             synchronized (TagIconView.class) {
-                if (atlas == null) atlas = BitmapFactory.decodeResource(context.getResources(), R.drawable.tag_icon_atlas);
+                if (atlases == null) {
+                    atlases = new Bitmap[]{
+                        BitmapFactory.decodeResource(context.getResources(), R.drawable.tag_icon_atlas_0),
+                        BitmapFactory.decodeResource(context.getResources(), R.drawable.tag_icon_atlas_1),
+                        BitmapFactory.decodeResource(context.getResources(), R.drawable.tag_icon_atlas_2),
+                        BitmapFactory.decodeResource(context.getResources(), R.drawable.tag_icon_atlas_3)
+                    };
+                }
             }
         }
         setTagIcon(tagName, fallbackEmoji);
@@ -41,17 +48,17 @@ public final class TagIconView extends View {
         invalidate();
     }
 
-    public boolean has3dArtwork() { return assetIndex >= 0 && atlas != null; }
+    public boolean has3dArtwork() { return assetIndex >= 0 && atlases != null && atlases[assetIndex / 5] != null; }
 
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         if (has3dArtwork()) {
-            int column = assetIndex % 4;
-            int row = assetIndex / 4;
-            source.set(column * CELL, row * CELL, (column + 1) * CELL, (row + 1) * CELL);
+            int bank = assetIndex / 5;
+            int row = assetIndex % 5;
+            source.set(0, row * CELL, CELL, (row + 1) * CELL);
             float inset = Math.min(getWidth(), getHeight()) * 0.015f;
             destination.set(inset, inset, getWidth() - inset, getHeight() - inset);
-            canvas.drawBitmap(atlas, source, destination, imagePaint);
+            canvas.drawBitmap(atlases[bank], source, destination, imagePaint);
         } else {
             emojiPaint.setTextAlign(Paint.Align.CENTER);
             emojiPaint.setTextSize(Math.min(getWidth(), getHeight()) * 0.64f);
