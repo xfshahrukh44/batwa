@@ -43,9 +43,18 @@ public final class TagIconView extends View {
     }
 
     public void setTagIcon(String tagName, String fallbackEmoji) {
-        assetIndex = indexForTag(tagName);
-        fallback = (fallbackEmoji == null || fallbackEmoji.trim().isEmpty()) ? "🏷️" : fallbackEmoji;
+        int selectedAsset = customAssetIndex(fallbackEmoji);
+        assetIndex = selectedAsset >= 0 ? selectedAsset : indexForTag(tagName);
+        fallback = (fallbackEmoji == null || fallbackEmoji.trim().isEmpty() || fallbackEmoji.startsWith("3d:")) ? "🏷️" : fallbackEmoji;
         invalidate();
+    }
+
+    private static int customAssetIndex(String value) {
+        if (value == null || !value.startsWith("3d:")) return -1;
+        try {
+            int index = Integer.parseInt(value.substring(3));
+            return index >= 0 && index < 20 ? index : -1;
+        } catch (NumberFormatException ignored) { return -1; }
     }
 
     public boolean has3dArtwork() { return assetIndex >= 0 && atlases != null && atlases[assetIndex / 5] != null; }
