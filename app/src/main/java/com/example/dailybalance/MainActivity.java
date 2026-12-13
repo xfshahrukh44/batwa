@@ -962,29 +962,23 @@ public class MainActivity extends AppCompatActivity {
         private java.util.List<IconCatalog.Item> items=new java.util.ArrayList<>();
         void setItems(java.util.List<IconCatalog.Item> next){items=next;notifyDataSetChanged();}
         @Override public Holder onCreateViewHolder(android.view.ViewGroup parent,int viewType){
-            MaterialButton b=new MaterialButton(MainActivity.this);
-            b.setTextSize(22);b.setAllCaps(false);b.setInsetTop(0);b.setInsetBottom(0);
-            b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(0,0,0,0);b.setCornerRadius(dp(12));
+            TagIconView icon=new TagIconView(MainActivity.this,"","🏷️");
             RecyclerView.LayoutParams lp=new RecyclerView.LayoutParams(-1,dp(52));
-            lp.setMargins(dp(2),dp(2),dp(2),dp(2));b.setLayoutParams(lp);
-            return new Holder(b);
+            lp.setMargins(dp(2),dp(2),dp(2),dp(2));icon.setLayoutParams(lp);
+            icon.setBackground(roundedBackground(darkMode?0xFF26382D:0xFFF0F6F1,12));
+            icon.setElevation(dp(1));icon.setClickable(true);icon.setFocusable(true);
+            return new Holder(icon);
         }
         @Override public void onBindViewHolder(Holder holder,int position){
             IconCatalog.Item item=items.get(position);
-            holder.button.setText(item.emoji);
-            holder.button.setElevation(dp(1));
-            holder.button.setBackgroundTintList(ColorStateList.valueOf(darkMode?0xFF26382D:0xFFF0F6F1));
-            holder.button.setStrokeColor(ColorStateList.valueOf(line));holder.button.setStrokeWidth(dp(1));
-            holder.button.setContentDescription(item.keywords);
-            holder.button.setOnClickListener(v->{
-                // Selection is applied to the tag editor; closing the picker is optional.
-                MainActivity.this.selectedIconCallback(item.emoji);
-            });
+            holder.icon.setTagIcon("",item.emoji);
+            holder.icon.setContentDescription(item.keywords);
+            holder.icon.setOnClickListener(v->MainActivity.this.selectedIconCallback(item.emoji));
         }
         @Override public int getItemCount(){return items.size();}
         final class Holder extends RecyclerView.ViewHolder {
-            final MaterialButton button;
-            Holder(MaterialButton b){super(b);button=b;}
+            final TagIconView icon;
+            Holder(TagIconView icon){super(icon);this.icon=icon;}
         }
     }
     private String[] activeIconSelection;
