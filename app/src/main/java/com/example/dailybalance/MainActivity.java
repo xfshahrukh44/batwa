@@ -158,12 +158,34 @@ public class MainActivity extends AppCompatActivity {
     }
     private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + .5f); }
     private TextView text(String s,float size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.NORMAL));t.setFontFeatureSettings("kern");t.setIncludeFontPadding(false);return t;}
-    private void animatePage(View view){if(view==null)return;view.setAlpha(0f);view.setTranslationY(dp(4));view.animate().alpha(1f).translationY(0f).setDuration(140).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();}
-    private void animatePress(View view){view.animate().cancel();view.setScaleX(0.985f);view.setScaleY(0.985f);view.animate().scaleX(1f).scaleY(1f).setDuration(90).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();}
+    private void animatePage(View view){if(view==null)return;view.setAlpha(0f);view.setTranslationY(dp(8));view.setScaleX(0.992f);view.setScaleY(0.992f);view.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(170).setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).start();}
+    private void animatePress(View view){view.animate().cancel();view.setScaleX(0.975f);view.setScaleY(0.975f);view.animate().scaleX(1f).scaleY(1f).setDuration(110).setInterpolator(new android.view.animation.OvershootInterpolator(1.15f)).start();}
+    /** Fast, eased count-up used for balances and spending totals. */
+    private void animateMoneyCount(TextView target,double amount){
+        if(target==null)return;
+        android.animation.ValueAnimator counter=android.animation.ValueAnimator.ofFloat(0f,1f);
+        counter.setDuration(620L);
+        counter.setInterpolator(new android.view.animation.DecelerateInterpolator(1.7f));
+        counter.addUpdateListener(a->{float progress=(Float)a.getAnimatedValue();target.setText(Store.money(amount*progress));});
+        counter.start();
+    }
+    /** A softly lit, raised icon surface gives native emoji a tactile, dimensional tile. */
+    private android.graphics.drawable.GradientDrawable iconTileBackground(boolean positive){
+        int top,bottom,stroke;
+        if(darkMode){top=positive?0xFF355A43:0xFF583B39;bottom=positive?0xFF203B2C:0xFF392927;stroke=positive?0xFF496E55:0xFF70504D;}
+        else{top=positive?0xFFF5FCF6:0xFFFFF5F3;bottom=positive?0xFFDCEDE0:0xFFF4E1DE;stroke=positive?0xFFD0E5D5:0xFFECD5D1;}
+        android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,new int[]{top,bottom});
+        d.setCornerRadius(dp(15));d.setStroke(dp(1),stroke);return d;
+    }
+    private void styleIconTile(TextView icon,boolean positive,int size){
+        icon.setGravity(Gravity.CENTER);icon.setBackground(iconTileBackground(positive));icon.setElevation(dp(2));
+        icon.setShadowLayer(0.6f,0f,dp(1),darkMode?0x66000000:0x220E3A25);
+        icon.setPadding(dp(2),dp(2),dp(2),dp(2));
+    }
     private android.graphics.drawable.GradientDrawable roundedBackground(int color,float radius){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
     private String greeting(){int hour=Calendar.getInstance().get(Calendar.HOUR_OF_DAY);return hour<12?"Good morning":hour<17?"Good afternoon":"Good evening";}
     private double[] currentMonthTotals(JSONArray transactions){double income=0,spent=0;Calendar month=Calendar.getInstance();month.set(Calendar.DAY_OF_MONTH,1);startDay(month);long start=month.getTimeInMillis();for(int i=0;i<transactions.length();i++){JSONObject o=transactions.optJSONObject(i);if(o==null||o.optLong("time",0)<start||"Starting balance".equalsIgnoreCase(o.optString("description","")))continue;double amount=o.optDouble("amount",0);if(amount>0)income+=amount;else spent+=Math.abs(amount);}return new double[]{income,spent};}
-    private MaterialCardView metricCard(String label,String value,String foot,boolean income){MaterialCardView c=card();c.setRadius(dp(20));c.setCardElevation(0);c.setStrokeWidth(dp(1));c.setCardBackgroundColor(darkMode?0xFF1A241E:0xFFFFFFFF);LinearLayout body=column();pad(body,14,13,14,13);LinearLayout top=row();TextView marker=text(income?"+":"−",16,income?green:red);marker.setGravity(Gravity.CENTER);marker.setTypeface(null,1);marker.setBackground(roundedBackground(darkMode?(income?0xFF254432:0xFF472C2A):(income?0xFFE5F2E8:0xFFF9E9E7),24));top.addView(marker,new LinearLayout.LayoutParams(dp(28),dp(28)));TextView title=text(label,11,muted);title.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));title.setLetterSpacing(0.04f);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,-2,1);tp.leftMargin=dp(8);top.addView(title,tp);body.addView(top);TextView amount=text(value,18,ink);amount.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));amount.setSingleLine(true);amount.setTextSize(18);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,-2);ap.topMargin=dp(11);body.addView(amount,ap);TextView note=text(foot,11,muted);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);np.topMargin=dp(3);body.addView(note,np);c.addView(body);return c;}
+    private MaterialCardView metricCard(String label,double value,String foot,boolean income){MaterialCardView c=card();c.setRadius(dp(20));c.setCardElevation(0);c.setStrokeWidth(dp(1));c.setCardBackgroundColor(darkMode?0xFF1A241E:0xFFFFFFFF);LinearLayout body=column();pad(body,14,13,14,13);LinearLayout top=row();TextView marker=text(income?"+":"−",16,income?green:red);marker.setGravity(Gravity.CENTER);marker.setTypeface(null,1);marker.setBackground(roundedBackground(darkMode?(income?0xFF254432:0xFF472C2A):(income?0xFFE5F2E8:0xFFF9E9E7),24));top.addView(marker,new LinearLayout.LayoutParams(dp(28),dp(28)));TextView title=text(label,11,muted);title.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));title.setLetterSpacing(0.04f);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,-2,1);tp.leftMargin=dp(8);top.addView(title,tp);body.addView(top);TextView amount=text(Store.money(0),18,ink);amount.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));amount.setSingleLine(true);amount.setTextSize(18);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,-2);ap.topMargin=dp(11);body.addView(amount,ap);animateMoneyCount(amount,value);TextView note=text(foot,11,muted);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);np.topMargin=dp(3);body.addView(note,np);c.addView(body);return c;}
     private LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
     private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
     private void pad(View v,int a,int b,int c,int d){v.setPadding(dp(a),dp(b),dp(c),dp(d));}
@@ -293,7 +315,7 @@ public class MainActivity extends AppCompatActivity {
         balanceLabel.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
         balanceLabel.setLetterSpacing(0.11f);
         balanceBox.addView(balanceLabel);
-        TextView balance=text(Store.money(Store.balance(this)),30,Color.WHITE);
+        TextView balance=text(Store.money(0),30,Color.WHITE);
         balance.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
         balance.setLetterSpacing(-0.025f);
         balance.setSingleLine(true);
@@ -301,6 +323,7 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout.LayoutParams balanceParams=new LinearLayout.LayoutParams(-1,-2);
         balanceParams.topMargin=dp(11);
         balanceBox.addView(balance,balanceParams);
+        animateMoneyCount(balance,Store.balance(this));
         View separator=new View(this);
         separator.setBackgroundColor(0x44FFFFFF);
         LinearLayout.LayoutParams separatorParams=new LinearLayout.LayoutParams(-1,dp(1));
@@ -326,8 +349,8 @@ public class MainActivity extends AppCompatActivity {
         JSONArray transactions=Store.transactions(this);
         double[] totals=currentMonthTotals(transactions);
         LinearLayout metrics=row();
-        MaterialCardView incomeCard=metricCard("INCOME",Store.money(totals[0]),"This month",true);
-        MaterialCardView spentCard=metricCard("SPENT",Store.money(totals[1]),"This month",false);
+        MaterialCardView incomeCard=metricCard("INCOME",totals[0],"This month",true);
+        MaterialCardView spentCard=metricCard("SPENT",totals[1],"This month",false);
         LinearLayout.LayoutParams metricParams=new LinearLayout.LayoutParams(0,-2,1);
         metricParams.rightMargin=dp(6);
         metrics.addView(incomeCard,metricParams);
@@ -365,8 +388,8 @@ public class MainActivity extends AppCompatActivity {
         transactionList.setClipToPadding(false);
         transactionList.setPadding(0,dp(2),0,dp(4));
         androidx.recyclerview.widget.DefaultItemAnimator itemAnimator=new androidx.recyclerview.widget.DefaultItemAnimator();
-        itemAnimator.setAddDuration(130);itemAnimator.setRemoveDuration(110);
-        itemAnimator.setMoveDuration(130);itemAnimator.setChangeDuration(110);
+        itemAnimator.setAddDuration(170);itemAnimator.setRemoveDuration(140);
+        itemAnimator.setMoveDuration(160);itemAnimator.setChangeDuration(130);
         transactionList.setItemAnimator(itemAnimator);
         LinearLayout.LayoutParams listParams=new LinearLayout.LayoutParams(-1,0,1);
         root.addView(transactionList,listParams);
@@ -551,8 +574,7 @@ public class MainActivity extends AppCompatActivity {
         @Override public Holder onCreateViewHolder(android.view.ViewGroup parent,int type){
             if(type==1){TextView empty=text(source.length()==0?"No transactions yet":"No matching transactions",14,muted);pad(empty,0,24,0,24);return new Holder(empty,null,null,null,null,null);}
             LinearLayout container=column();LinearLayout item=row();pad(item,0,11,0,11);
-            TextView icon=text("•",20,green);icon.setGravity(Gravity.CENTER);
-            icon.setBackground(roundedBackground(darkMode?0xFF263D30:0xFFE8F2EA,24));
+            TextView icon=text("•",20,green);styleIconTile(icon,true,42);
             LinearLayout.LayoutParams iconParams=new LinearLayout.LayoutParams(dp(42),dp(42));
             iconParams.rightMargin=dp(12);item.addView(icon,iconParams);
             LinearLayout details=column();TextView description=text("",14,ink);description.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));details.addView(description);
@@ -569,16 +591,17 @@ public class MainActivity extends AppCompatActivity {
             double amount=item.optDouble("amount",0);long time=item.optLong("time",0);
             h.icon.setText(tag.isEmpty()?"↗":Store.tagIcon(MainActivity.this,tag));
             h.icon.setTextColor(amount>=0?green:red);
-            h.icon.setBackground(roundedBackground(darkMode?(amount>=0?0xFF263D30:0xFF472C2A):(amount>=0?0xFFE8F2EA:0xFFF9EAE8),24));
+            styleIconTile(h.icon,amount>=0,42);
             h.description.setText(desc);
             h.meta.setText((tag.isEmpty()?"":tag+"  ·  ")+Store.date(time));
             h.amount.setText((amount>=0?"+ ":"− ")+Store.money(Math.abs(amount)));h.amount.setTextColor(amount>=0?green:red);
             h.item.setForeground(getDrawable(android.R.drawable.list_selector_background));
+            if(!h.hasAnimated){h.hasAnimated=true;h.item.setAlpha(0f);h.item.setTranslationY(dp(5));h.item.animate().alpha(1f).translationY(0f).setDuration(170).setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).start();}
             h.item.setOnClickListener(v->{if("Starting balance".equalsIgnoreCase(item.optString("description","")))showOpeningBalanceDialog();else showTransactionEditor(index,item);});
         }
         @Override public int getItemCount(){return visible.isEmpty()?1:visible.size();}
         final class Holder extends RecyclerView.ViewHolder{
-            final LinearLayout item;final TextView icon,description,meta,amount;
+            final LinearLayout item;final TextView icon,description,meta,amount;boolean hasAnimated;
             Holder(View container,LinearLayout item,TextView icon,TextView description,TextView meta,TextView amount){super(container);this.item=item;this.icon=icon;this.description=description;this.meta=meta;this.amount=amount;}
         }
     }
@@ -676,8 +699,8 @@ public class MainActivity extends AppCompatActivity {
         MaterialCardView totalCard=card();totalCard.setCardBackgroundColor(paleGreen);
         LinearLayout totalContent=column();pad(totalContent,16,12,16,12);
         TextView totalLabel=text("TOTAL EXPENSES",11,muted);
-        TextView totalValue=text(Store.money(grandTotal),22,green);totalValue.setTypeface(null,1);
-        totalContent.addView(totalLabel);totalContent.addView(totalValue);totalCard.addView(totalContent);
+        TextView totalValue=text(Store.money(0),22,green);totalValue.setTypeface(null,1);
+        totalContent.addView(totalLabel);totalContent.addView(totalValue);animateMoneyCount(totalValue,grandTotal);totalCard.addView(totalContent);
         LinearLayout.LayoutParams totalParams=new LinearLayout.LayoutParams(-1,-2);totalParams.bottomMargin=dp(12);list.addView(totalCard,totalParams);
 
         java.util.List<java.util.Map.Entry<String,Double>> sorted=new java.util.ArrayList<>(totals.entrySet());
@@ -686,7 +709,7 @@ public class MainActivity extends AppCompatActivity {
             TextView empty=text("No expenses in this date range",14,muted);pad(empty,0,24,0,24);list.addView(empty);
         }else for(java.util.Map.Entry<String,Double> entry:sorted){
             String name=entry.getKey();LinearLayout item=row();pad(item,0,14,0,14);
-            TextView icon=text(name.equals("Untagged")?"▫️":Store.tagIcon(this,name),22,ink);item.addView(icon);
+            TextView icon=text(name.equals("Untagged")?"▫️":Store.tagIcon(this,name),22,ink);LinearLayout.LayoutParams iconLp=new LinearLayout.LayoutParams(dp(46),dp(46));styleIconTile(icon,true,46);item.addView(icon,iconLp);
             TextView title=text(name,16,ink);title.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
             LinearLayout.LayoutParams tlp=new LinearLayout.LayoutParams(0,-2,1);tlp.leftMargin=dp(12);item.addView(title,tlp);
             TextView value=text(Store.money(entry.getValue()),14,red);value.setTypeface(null,1);item.addView(value);
@@ -767,7 +790,7 @@ public class MainActivity extends AppCompatActivity {
         for(int i=0;i<arr.length();i++){
             JSONObject o=arr.optJSONObject(i);if(o==null)continue;
             String name=o.optString("name"),icon=o.optString("icon","🏷️");
-            LinearLayout item=row();pad(item,0,10,0,10);TextView ico=text(icon,22,ink);item.addView(ico);
+            LinearLayout item=row();pad(item,0,10,0,10);TextView ico=text(icon,22,ink);LinearLayout.LayoutParams icoLp=new LinearLayout.LayoutParams(dp(46),dp(46));styleIconTile(ico,true,46);item.addView(ico,icoLp);
             TextView nm=text(name,16,ink);nm.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
             LinearLayout.LayoutParams nmp=new LinearLayout.LayoutParams(0,-2,1);nmp.leftMargin=dp(12);item.addView(nm,nmp);
 
@@ -909,6 +932,9 @@ public class MainActivity extends AppCompatActivity {
         @Override public void onBindViewHolder(Holder holder,int position){
             IconCatalog.Item item=items.get(position);
             holder.button.setText(item.emoji);
+            holder.button.setElevation(dp(1));
+            holder.button.setBackgroundTintList(ColorStateList.valueOf(darkMode?0xFF26382D:0xFFF0F6F1));
+            holder.button.setStrokeColor(ColorStateList.valueOf(line));holder.button.setStrokeWidth(dp(1));
             holder.button.setContentDescription(item.keywords);
             holder.button.setOnClickListener(v->{
                 // Selection is applied to the tag editor; closing the picker is optional.
