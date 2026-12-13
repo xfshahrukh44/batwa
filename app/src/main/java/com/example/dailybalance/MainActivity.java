@@ -163,7 +163,7 @@ public class MainActivity extends AppCompatActivity {
     private LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
     private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
     private void pad(View v,int a,int b,int c,int d){v.setPadding(dp(a),dp(b),dp(c),dp(d));}
-    private MaterialButton button(String s){MaterialButton b=new MaterialButton(this);b.setText(s);b.setAllCaps(false);b.setTextSize(14);b.setMinHeight(dp(46));b.setMinimumHeight(dp(46));b.setCornerRadius(dp(16));b.setInsetTop(0);b.setInsetBottom(0);b.setBackgroundTintList(ColorStateList.valueOf(darkMode?0xFF26362D:0xFFE8F0E9));b.setTextColor(ink);b.setStrokeColor(ColorStateList.valueOf(line));b.setStrokeWidth(dp(1));b.setRippleColor(ColorStateList.valueOf(darkMode?0x338DCAA4:0x3326734D));return b;}
+    private MaterialButton button(String s){MaterialButton b=new MaterialButton(this);b.setText(s);b.setAllCaps(false);b.setTextSize(14);b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));b.setCornerRadius(dp(16));b.setInsetTop(0);b.setInsetBottom(0);b.setBackgroundTintList(ColorStateList.valueOf(darkMode?0xFF26362D:0xFFE8F0E9));b.setTextColor(ink);b.setStrokeColor(ColorStateList.valueOf(line));b.setStrokeWidth(dp(1));b.setRippleColor(ColorStateList.valueOf(darkMode?0x338DCAA4:0x3326734D));return b;}
     private void safeInsets(LinearLayout target,int horizontal,int top,int bottom){
         target.setOnApplyWindowInsetsListener((v,insets)->{
             int t=0,b=0;
@@ -220,7 +220,7 @@ public class MainActivity extends AppCompatActivity {
         String accountLabel=auth.getCurrentUser()==null?"Sign in":"\u2601 "+(auth.getCurrentUser().getEmail()==null?"Account":auth.getCurrentUser().getEmail());
         Button account=button(accountLabel);account.setTextSize(11);top.addView(account,new LinearLayout.LayoutParams(0,dp(42),1));account.setOnClickListener(v->showAccountDialog());
         View topSpace=new View(this);top.addView(topSpace,new LinearLayout.LayoutParams(dp(6),1));
-        Button theme=button(darkMode?"\u2600":"\u263E");theme.setContentDescription("Toggle dark mode");theme.setMinWidth(dp(42));theme.setMinimumWidth(dp(42));top.addView(theme);theme.setOnClickListener(v->toggleDarkMode());
+        Button theme=button(darkMode?"\u2600":"\u263E");theme.setContentDescription("Toggle dark mode");theme.setMinWidth(dp(48));theme.setMinimumWidth(dp(48));top.addView(theme);theme.setOnClickListener(v->toggleDarkMode());
         View themeSpace=new View(this);top.addView(themeSpace,new LinearLayout.LayoutParams(dp(6),1));
         Button add=button("+  Add transaction");add.setBackgroundTintList(ColorStateList.valueOf(green));add.setTextColor(0xFFFFFFFF);add.setStrokeWidth(0);top.addView(add);root.addView(top,new LinearLayout.LayoutParams(-1,-2));add.setOnClickListener(v->{animatePress(v);showExpenseDialog();});
         syncStatusView=text("",11,muted);
@@ -240,14 +240,14 @@ public class MainActivity extends AppCompatActivity {
         txHeading.addView(txTitle,new LinearLayout.LayoutParams(0,-2,1));
         Button search=button("\u2315");
         search.setTextSize(22);search.setContentDescription("Search transactions");
-        search.setMinWidth(dp(44));search.setMinimumWidth(dp(44));
+        search.setMinWidth(dp(48));search.setMinimumWidth(dp(48));
         txHeading.addView(search);
         search.setOnClickListener(v->showTransactionSearch());
         if(!homeSearchQuery.isEmpty()){
             MaterialButton clearSearch=button("\u00D7");
             clearSearch.setTextSize(22);clearSearch.setTextColor(red);
             clearSearch.setContentDescription("Clear search");
-            clearSearch.setMinWidth(dp(44));clearSearch.setMinimumWidth(dp(44));
+            clearSearch.setMinWidth(dp(48));clearSearch.setMinimumWidth(dp(48));
             clearSearch.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
             clearSearch.setStrokeColor(ColorStateList.valueOf(green));
             clearSearch.setStrokeWidth(dp(1));
@@ -661,7 +661,7 @@ public class MainActivity extends AppCompatActivity {
             edit.setSingleLine(true);edit.setMaxLines(1);
             edit.setMinWidth(0);edit.setMinimumWidth(0);edit.setPadding(dp(2),0,dp(2),0);
             edit.setContentDescription("Edit "+name);
-            LinearLayout.LayoutParams editParams=new LinearLayout.LayoutParams(dp(48),dp(40));
+            LinearLayout.LayoutParams editParams=new LinearLayout.LayoutParams(dp(48),dp(48));
             editParams.leftMargin=dp(4);item.addView(edit,editParams);
 
             Button del=button("Delete");
@@ -670,7 +670,7 @@ public class MainActivity extends AppCompatActivity {
             del.setMinWidth(0);del.setMinimumWidth(0);del.setPadding(dp(2),0,dp(2),0);
             del.setTextColor(red);
             del.setContentDescription("Delete "+name);
-            LinearLayout.LayoutParams deleteParams=new LinearLayout.LayoutParams(dp(58),dp(40));
+            LinearLayout.LayoutParams deleteParams=new LinearLayout.LayoutParams(dp(58),dp(48));
             deleteParams.leftMargin=dp(4);item.addView(del,deleteParams);
             edit.setOnClickListener(v->showTagEditor(name,icon));
             del.setOnClickListener(v->new MaterialAlertDialogBuilder(this).setTitle("Delete tag?")
