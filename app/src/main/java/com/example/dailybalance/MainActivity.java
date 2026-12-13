@@ -911,7 +911,7 @@ public class MainActivity extends AppCompatActivity {
         list.setHasFixedSize(true);
         list.setItemViewCacheSize(20);
         list.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(360));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(260));
         panel.addView(list,lp);
 
         activeIconSelection=selected;activeIconTrigger=trigger;
@@ -953,7 +953,7 @@ public class MainActivity extends AppCompatActivity {
             RecyclerView.LayoutParams lp=new RecyclerView.LayoutParams(-1,dp(42));
             lp.setMargins(dp(2),dp(2),dp(2),dp(2));icon.setLayoutParams(lp);
             icon.setBackground(roundedBackground(darkMode?0xFF26382D:0xFFF0F6F1,12));
-            icon.setElevation(dp(1));icon.setClickable(true);icon.setFocusable(true);
+            icon.setElevation(dp(1));icon.setClickable(true);icon.setFocusable(true);icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
             return new Holder(icon);
         }
         @Override public void onBindViewHolder(Holder holder,int position){
