@@ -3,15 +3,10 @@ plugins {
     id 'com.google.gms.google-services'
 }
 
-def fluentEmojiResDir = layout.buildDirectory.dir('generated/res/fluentEmoji/drawable-nodpi')
-
 android {
     namespace 'com.example.dailybalance'
     compileSdk 35
 
-    sourceSets {
-        main.res.srcDir(layout.buildDirectory.dir('generated/res/fluentEmoji'))
-    }
 
     defaultConfig {
         applicationId 'com.example.dailybalance'
@@ -22,63 +17,6 @@ android {
     }
 }
 
-// Fetch Microsoft's MIT-licensed Fluent 3D PNGs at build time, then package them
-// inside the APK. The app never makes network requests to display icons.
-tasks.register('generateFluentEmojiAssets') {
-    inputs.file('src/main/java/com/example/dailybalance/IconCatalog.java')
-    outputs.dir(fluentEmojiResDir)
-    doLast {
-        def catalog = file('src/main/java/com/example/dailybalance/IconCatalog.java').getText('UTF-8')
-        def matches = (catalog =~ /"([^"]+)\|/)
-        def keys = new LinkedHashSet<String>()
-        matches.each { match ->
-            def glyph = match[1]
-            def points = glyph.codePoints().toArray().findAll { it != 0xFE0F }
-            if (!points.isEmpty()) keys.add(points.collect { Integer.toHexString(it) }.join('-'))
-        }
-
-        def outputDir = fluentEmojiResDir.get().asFile
-        outputDir.mkdirs()
-        def executor = java.util.concurrent.Executors.newFixedThreadPool(10)
-        def completed = new java.util.concurrent.atomic.AtomicInteger()
-        def downloaded = new java.util.concurrent.atomic.AtomicInteger()
-        def available = new java.util.concurrent.atomic.AtomicInteger()
-        def tasks = keys.collect { key ->
-            executor.submit({
-                def target = new File(outputDir, "fluent_emoji_${key.replace('-', '_')}.png")
-                if (target.exists() && target.length() > 0) {
-                    available.incrementAndGet()
-                    completed.incrementAndGet()
-                    return
-                }
-                def url = new URL("https://cdn.jsdelivr.net/gh/shuding/fluentui-emoji-unicode/assets/${key}_3d.png")
-                try {
-                    def connection = (java.net.HttpURLConnection) url.openConnection()
-                    connection.setConnectTimeout(12000)
-                    connection.setReadTimeout(20000)
-                    connection.setRequestProperty('User-Agent', 'Batwa-Android-Asset-Builder')
-                    if (connection.responseCode == 200) {
-                        def temp = new File(outputDir, target.name + '.tmp')
-                        connection.inputStream.withCloseable { input -> temp.withOutputStream { out -> input.transferTo(out) } }
-                        if (temp.length() > 8 && temp.bytes[0] == (byte)0x89 && temp.bytes[1] == 0x50) {
-                            if (temp.renameTo(target)) { downloaded.incrementAndGet(); available.incrementAndGet() }
-                            else temp.delete()
-                        } else temp.delete()
-                    }
-                    connection.disconnect()
-                } catch (Exception ignored) {
-                    // Some Unicode glyphs have no Fluent 3D variant; retain Android emoji fallback.
-                } finally {
-                    completed.incrementAndGet()
-                }
-            } as Runnable)
-        }
-        tasks.each { it.get() }
-        executor.shutdown()
-        logger.lifecycle("Batwa Fluent 3D assets: ${downloaded.get()} downloaded; ${available.get()} bundled; ${keys.size() - available.get()} unavailable. Bundled assets work offline.")
-    }
-}
-tasks.named('preBuild').configure { dependsOn('generateFluentEmojiAssets') }
 
 dependencies {
     implementation 'com.google.android.material:material:1.12.0'
