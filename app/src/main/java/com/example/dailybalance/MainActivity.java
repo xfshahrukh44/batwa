@@ -222,7 +222,7 @@ public class MainActivity extends AppCompatActivity {
         View topSpace=new View(this);top.addView(topSpace,new LinearLayout.LayoutParams(dp(6),1));
         Button theme=button(darkMode?"\u2600":"\u263E");theme.setContentDescription("Toggle dark mode");theme.setMinWidth(dp(48));theme.setMinimumWidth(dp(48));top.addView(theme);theme.setOnClickListener(v->toggleDarkMode());
         View themeSpace=new View(this);top.addView(themeSpace,new LinearLayout.LayoutParams(dp(6),1));
-        Button add=button("+  Add transaction");add.setBackgroundTintList(ColorStateList.valueOf(green));add.setTextColor(0xFFFFFFFF);add.setStrokeWidth(0);top.addView(add);root.addView(top,new LinearLayout.LayoutParams(-1,-2));add.setOnClickListener(v->{animatePress(v);showExpenseDialog();});
+        MaterialButton add=button("+  Add transaction");add.setBackgroundTintList(ColorStateList.valueOf(green));add.setTextColor(0xFFFFFFFF);add.setStrokeWidth(0);top.addView(add);root.addView(top,new LinearLayout.LayoutParams(-1,-2));add.setOnClickListener(v->{animatePress(v);showExpenseDialog();});
         syncStatusView=text("",12,muted);
         LinearLayout.LayoutParams syncStatusParams=new LinearLayout.LayoutParams(-1,-2);
         syncStatusParams.topMargin=dp(3);syncStatusParams.bottomMargin=dp(2);
