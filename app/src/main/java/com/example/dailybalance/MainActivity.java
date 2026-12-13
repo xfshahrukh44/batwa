@@ -157,11 +157,13 @@ public class MainActivity extends AppCompatActivity {
         recreate();
     }
     private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + .5f); }
-    private TextView text(String s,float size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);return t;}
+    private TextView text(String s,float size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setFontFeatureSettings("kern");return t;}
+    private void animatePage(View view){if(view==null)return;view.setAlpha(0f);view.setTranslationY(dp(7));view.animate().alpha(1f).translationY(0f).setDuration(190).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();}
+    private void animatePress(View view){view.animate().cancel();view.setScaleX(0.97f);view.setScaleY(0.97f);view.animate().scaleX(1f).scaleY(1f).setDuration(140).setInterpolator(new android.view.animation.OvershootInterpolator(1.15f)).start();}
     private LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
     private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
     private void pad(View v,int a,int b,int c,int d){v.setPadding(dp(a),dp(b),dp(c),dp(d));}
-    private MaterialButton button(String s){MaterialButton b=new MaterialButton(this);b.setText(s);b.setAllCaps(false);b.setCornerRadius(dp(14));b.setInsetTop(0);b.setInsetBottom(0);b.setRippleColor(ColorStateList.valueOf(0x3326734D));return b;}
+    private MaterialButton button(String s){MaterialButton b=new MaterialButton(this);b.setText(s);b.setAllCaps(false);b.setTextSize(14);b.setMinHeight(dp(46));b.setMinimumHeight(dp(46));b.setCornerRadius(dp(16));b.setInsetTop(0);b.setInsetBottom(0);b.setBackgroundTintList(ColorStateList.valueOf(darkMode?0xFF26362D:0xFFE8F0E9));b.setTextColor(ink);b.setStrokeColor(ColorStateList.valueOf(line));b.setStrokeWidth(dp(1));b.setRippleColor(ColorStateList.valueOf(darkMode?0x338DCAA4:0x3326734D));return b;}
     private void safeInsets(LinearLayout target,int horizontal,int top,int bottom){
         target.setOnApplyWindowInsetsListener((v,insets)->{
             int t=0,b=0;
@@ -172,7 +174,7 @@ public class MainActivity extends AppCompatActivity {
         });
         target.requestApplyInsets();
     }
-    private MaterialCardView card(){MaterialCardView c=new MaterialCardView(this);c.setRadius(dp(20));c.setCardElevation(dp(1));c.setStrokeWidth(dp(1));c.setStrokeColor(line);c.setCardBackgroundColor(darkMode?0xFF1A241E:0xFFFFFFFF);return c;}
+    private MaterialCardView card(){MaterialCardView c=new MaterialCardView(this);c.setRadius(dp(24));c.setCardElevation(dp(1));c.setStrokeWidth(dp(1));c.setStrokeColor(line);c.setCardBackgroundColor(darkMode?0xFF1A241E:0xFFFFFFFF);c.setUseCompatPadding(false);return c;}
     private EditText field(String hint,boolean decimal){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setInputType(decimal?InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL:InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);return e;}
     private Double number(String s){try{return Double.parseDouble(s.trim().replace(",",""));}catch(Exception e){return null;}}
     private void initRange(){Calendar c=Calendar.getInstance();c.set(Calendar.DAY_OF_MONTH,1);startDay(c);rangeStart=c.getTimeInMillis();c=Calendar.getInstance();endDay(c);rangeEnd=c.getTimeInMillis();}
@@ -194,12 +196,15 @@ public class MainActivity extends AppCompatActivity {
         String today=new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(now.getTime());
         if(now.after(due)&&!today.equals(Store.lastCreditDate(this))){Store.addTransaction(this,"Daily income",Store.dailyAmount(this),System.currentTimeMillis());Store.setLastCreditDate(this,today);}Alarm.schedule(this);
     }
-    private void pageBase(String screen,String title){currentScreen=screen;root=column();root.setBackgroundColor(bg);safeInsets(root,20,14,8);TextView heading=text(title,25,ink);heading.setTypeface(null,1);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.bottomMargin=dp(8);root.addView(heading,hp);}
+    private void pageBase(String screen,String title){currentScreen=screen;root=column();root.setBackgroundColor(bg);safeInsets(root,20,18,8);TextView heading=text(title,28,ink);heading.setTypeface(null,1);heading.setLetterSpacing(-0.025f);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.bottomMargin=dp(10);root.addView(heading,hp);}
     private void addNav(){
         BottomNavigationView nav=new BottomNavigationView(this);
         nav.setBackgroundColor(darkMode?0xFF1A241E:0xFFFFFFFF);
         nav.setElevation(dp(8));
         nav.setLabelVisibilityMode(NavigationBarView.LABEL_VISIBILITY_LABELED);
+        nav.setItemIconTintList(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{green,muted}));
+        nav.setItemTextColor(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{green,muted}));
+        nav.setItemActiveIndicatorColor(ColorStateList.valueOf(paleGreen));
         nav.getMenu().add(0,1,0,"Home").setIcon(R.drawable.ic_home);
         nav.getMenu().add(0,2,1,"Daily").setIcon(R.drawable.ic_schedule);
         nav.getMenu().add(0,3,2,"Spending").setIcon(R.drawable.ic_chart);
@@ -217,11 +222,11 @@ public class MainActivity extends AppCompatActivity {
         View topSpace=new View(this);top.addView(topSpace,new LinearLayout.LayoutParams(dp(6),1));
         Button theme=button(darkMode?"\u2600":"\u263E");theme.setContentDescription("Toggle dark mode");theme.setMinWidth(dp(42));theme.setMinimumWidth(dp(42));top.addView(theme);theme.setOnClickListener(v->toggleDarkMode());
         View themeSpace=new View(this);top.addView(themeSpace,new LinearLayout.LayoutParams(dp(6),1));
-        Button add=button("+  Add transaction");add.setTextColor(0xFFFFFFFF);top.addView(add);root.addView(top,new LinearLayout.LayoutParams(-1,-2));add.setOnClickListener(v->showExpenseDialog());
+        Button add=button("+  Add transaction");add.setBackgroundTintList(ColorStateList.valueOf(green));add.setTextColor(0xFFFFFFFF);add.setStrokeWidth(0);top.addView(add);root.addView(top,new LinearLayout.LayoutParams(-1,-2));add.setOnClickListener(v->{animatePress(v);showExpenseDialog();});
         syncStatusView=text("",11,muted);
         LinearLayout.LayoutParams syncStatusParams=new LinearLayout.LayoutParams(-1,-2);
         syncStatusParams.topMargin=dp(3);syncStatusParams.bottomMargin=dp(2);
-        root.addView(syncStatusView,syncStatusParams);
+        root.addView(syncStatusView,syncStatusParams);syncStatusView.setLetterSpacing(0.01f);
         refreshSyncStatus();
         syncIfSignedIn();
         MaterialCardView balanceCard=card();balanceCard.setCardBackgroundColor(paleGreen);LinearLayout balanceBox=column();pad(balanceBox,18,18,18,18);
@@ -257,6 +262,7 @@ public class MainActivity extends AppCompatActivity {
         RecyclerView transactionList=new RecyclerView(this);
         transactionList.setLayoutManager(new LinearLayoutManager(this));
         transactionList.setItemViewCacheSize(12);
+        androidx.recyclerview.widget.DefaultItemAnimator itemAnimator=new androidx.recyclerview.widget.DefaultItemAnimator();itemAnimator.setAddDuration(180);itemAnimator.setRemoveDuration(160);itemAnimator.setMoveDuration(180);itemAnimator.setChangeDuration(140);transactionList.setItemAnimator(itemAnimator);
         LinearLayout.LayoutParams scp=new LinearLayout.LayoutParams(-1,0,1);scp.topMargin=dp(5);root.addView(transactionList,scp);
         TransactionListAdapter transactionAdapter=new TransactionListAdapter(arr,homeSearchQuery);
         transactionList.setAdapter(transactionAdapter);
@@ -266,7 +272,7 @@ public class MainActivity extends AppCompatActivity {
             }
         });
         transactionList.post(()->{if(!transactionList.canScrollVertically(1))transactionAdapter.loadOlder();});
-        addNav();setContentView(root);
+        addNav();setContentView(root);animatePage(root);
     }
     private void showOpeningBalanceDialog(){
         LinearLayout box=column();pad(box,20,4,20,0);EditText amount=field("Starting balance in PKR",true);amount.setText(String.valueOf(Store.openingBalance(this)));box.addView(amount);
@@ -491,7 +497,7 @@ public class MainActivity extends AppCompatActivity {
         Button save=button("Save daily income");LinearLayout.LayoutParams sm=new LinearLayout.LayoutParams(-1,-2);sm.topMargin=dp(18);form.addView(save,sm);
         TextView note=text("Daily credits are recorded as transactions. If Android delays an alarm, Batwa catches up when you next open the app.",12,muted);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);np.topMargin=dp(16);form.addView(note,np);
         save.setOnClickListener(v->{Double n=number(amount.getText().toString());if(n==null||n<=0){amount.setError("Enter a positive amount");return;}Store.saveDaily(this,n,selectedHour,selectedMinute);if(Build.VERSION.SDK_INT>=31&&!getSystemService(android.app.AlarmManager.class).canScheduleExactAlarms()){Intent intent=new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+getPackageName()));startActivity(intent);Toast.makeText(this,"Allow alarms, then return to Batwa",Toast.LENGTH_LONG).show();}else Alarm.schedule(this);Toast.makeText(this,"Daily income saved",Toast.LENGTH_SHORT).show();showDaily();});
-        addNav();setContentView(root);
+        addNav();setContentView(root);animatePage(root);
     }
     private void showSpending(){
         pageBase("spending","Spending by tag");
@@ -574,7 +580,7 @@ public class MainActivity extends AppCompatActivity {
             list.addView(item);
             View divider=new View(this);divider.setBackgroundColor(line);list.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));
         }
-        addNav();setContentView(root);
+        addNav();setContentView(root);animatePage(root);
     }
 
     private void showTagTransactions(String tagName){
@@ -672,7 +678,7 @@ public class MainActivity extends AppCompatActivity {
                     .setNegativeButton("Cancel",null).setPositiveButton("Delete",(d,w)->{Store.deleteTag(this,name);showTags();}).show());
             list.addView(item);View divider=new View(this);divider.setBackgroundColor(line);list.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));
         }
-        addNav();setContentView(root);
+        addNav();setContentView(root);animatePage(root);
     }
 
     private void showTransactionEditor(int index, JSONObject transaction){
