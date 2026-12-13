@@ -157,13 +157,13 @@ public class MainActivity extends AppCompatActivity {
         recreate();
     }
     private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + .5f); }
-    private TextView text(String s,float size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setFontFeatureSettings("kern");return t;}
+    private TextView text(String s,float size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.NORMAL));t.setFontFeatureSettings("kern");t.setIncludeFontPadding(false);return t;}
     private void animatePage(View view){if(view==null)return;view.setAlpha(0f);view.setTranslationY(dp(7));view.animate().alpha(1f).translationY(0f).setDuration(190).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();}
     private void animatePress(View view){view.animate().cancel();view.setScaleX(0.97f);view.setScaleY(0.97f);view.animate().scaleX(1f).scaleY(1f).setDuration(140).setInterpolator(new android.view.animation.OvershootInterpolator(1.15f)).start();}
     private LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
     private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
     private void pad(View v,int a,int b,int c,int d){v.setPadding(dp(a),dp(b),dp(c),dp(d));}
-    private MaterialButton button(String s){MaterialButton b=new MaterialButton(this);b.setText(s);b.setAllCaps(false);b.setTextSize(14);b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));b.setCornerRadius(dp(16));b.setInsetTop(0);b.setInsetBottom(0);b.setBackgroundTintList(ColorStateList.valueOf(darkMode?0xFF26362D:0xFFE8F0E9));b.setTextColor(ink);b.setStrokeColor(ColorStateList.valueOf(line));b.setStrokeWidth(dp(1));b.setRippleColor(ColorStateList.valueOf(darkMode?0x338DCAA4:0x3326734D));return b;}
+    private MaterialButton button(String s){MaterialButton b=new MaterialButton(this);b.setText(s);b.setAllCaps(false);b.setTextSize(14);b.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));b.setCornerRadius(dp(16));b.setInsetTop(0);b.setInsetBottom(0);b.setElevation(0);b.setBackgroundTintList(ColorStateList.valueOf(darkMode?0xFF26362D:0xFFE8F0E9));b.setTextColor(ink);b.setStrokeColor(ColorStateList.valueOf(line));b.setStrokeWidth(dp(1));b.setRippleColor(ColorStateList.valueOf(darkMode?0x338DCAA4:0x3326734D));return b;}
     private void safeInsets(LinearLayout target,int horizontal,int top,int bottom){
         target.setOnApplyWindowInsetsListener((v,insets)->{
             int t=0,b=0;
@@ -196,11 +196,11 @@ public class MainActivity extends AppCompatActivity {
         String today=new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(now.getTime());
         if(now.after(due)&&!today.equals(Store.lastCreditDate(this))){Store.addTransaction(this,"Daily income",Store.dailyAmount(this),System.currentTimeMillis());Store.setLastCreditDate(this,today);}Alarm.schedule(this);
     }
-    private void pageBase(String screen,String title){currentScreen=screen;root=column();root.setBackgroundColor(bg);safeInsets(root,20,18,8);TextView heading=text(title,28,ink);heading.setTypeface(null,1);heading.setLetterSpacing(-0.025f);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.bottomMargin=dp(10);root.addView(heading,hp);}
+    private void pageBase(String screen,String title){currentScreen=screen;root=column();root.setBackgroundColor(bg);safeInsets(root,20,20,8);TextView heading=text(title,26,ink);heading.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));heading.setLetterSpacing(-0.02f);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.bottomMargin=dp(12);root.addView(heading,hp);}
     private void addNav(){
         BottomNavigationView nav=new BottomNavigationView(this);
         nav.setBackgroundColor(darkMode?0xFF1A241E:0xFFFFFFFF);
-        nav.setElevation(dp(8));
+        nav.setElevation(0);
         nav.setLabelVisibilityMode(NavigationBarView.LABEL_VISIBILITY_LABELED);
         nav.setItemIconTintList(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{green,muted}));
         nav.setItemTextColor(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{green,muted}));
@@ -217,8 +217,8 @@ public class MainActivity extends AppCompatActivity {
         currentScreen="home";root=column();root.setBackgroundColor(bg);safeInsets(root,20,14,8);
         LinearLayout top=row();top.setGravity(Gravity.CENTER_VERTICAL);
         FirebaseAuth auth=FirebaseAuth.getInstance();
-        String accountLabel=auth.getCurrentUser()==null?"Sign in":"\u2601 "+(auth.getCurrentUser().getEmail()==null?"Account":auth.getCurrentUser().getEmail());
-        Button account=button(accountLabel);account.setTextSize(11);top.addView(account,new LinearLayout.LayoutParams(0,dp(42),1));account.setOnClickListener(v->showAccountDialog());
+        TextView brand=text("Batwa",24,ink);brand.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));brand.setLetterSpacing(-0.03f);top.addView(brand,new LinearLayout.LayoutParams(0,dp(48),1));
+        Button account=button(auth.getCurrentUser()==null?"Sign in":"Account");account.setTextSize(12);account.setContentDescription("Account and cloud sync");top.addView(account);account.setOnClickListener(v->showAccountDialog());
         View topSpace=new View(this);top.addView(topSpace,new LinearLayout.LayoutParams(dp(6),1));
         Button theme=button(darkMode?"\u2600":"\u263E");theme.setContentDescription("Toggle dark mode");theme.setMinWidth(dp(48));theme.setMinimumWidth(dp(48));top.addView(theme);theme.setOnClickListener(v->toggleDarkMode());
         View themeSpace=new View(this);top.addView(themeSpace,new LinearLayout.LayoutParams(dp(6),1));
@@ -229,14 +229,14 @@ public class MainActivity extends AppCompatActivity {
         root.addView(syncStatusView,syncStatusParams);syncStatusView.setLetterSpacing(0.01f);
         refreshSyncStatus();
         syncIfSignedIn();
-        MaterialCardView balanceCard=card();balanceCard.setCardBackgroundColor(paleGreen);LinearLayout balanceBox=column();pad(balanceBox,18,18,18,18);
-        TextView label=text("CURRENT BALANCE",11,muted);label.setGravity(Gravity.CENTER);balanceBox.addView(label);
-        TextView balance=text(Store.money(Store.balance(this)),30,green);balance.setGravity(Gravity.CENTER);balance.setTypeface(null,1);LinearLayout.LayoutParams blp=new LinearLayout.LayoutParams(-1,-2);blp.topMargin=dp(5);balanceBox.addView(balance,blp);
-        TextView editHint=text("Tap to edit starting balance",11,muted);editHint.setGravity(Gravity.CENTER);LinearLayout.LayoutParams ehp=new LinearLayout.LayoutParams(-1,-2);ehp.topMargin=dp(5);balanceBox.addView(editHint,ehp);
+        MaterialCardView balanceCard=card();balanceCard.setCardBackgroundColor(paleGreen);LinearLayout balanceBox=column();pad(balanceBox,20,18,20,18);
+        TextView label=text("AVAILABLE BALANCE",11,muted);label.setLetterSpacing(0.08f);label.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));balanceBox.addView(label);
+        TextView balance=text(Store.money(Store.balance(this)),30,green);balance.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));LinearLayout.LayoutParams blp=new LinearLayout.LayoutParams(-1,-2);blp.topMargin=dp(8);balanceBox.addView(balance,blp);
+        TextView editHint=text("Tap to edit starting balance",12,muted);LinearLayout.LayoutParams ehp=new LinearLayout.LayoutParams(-1,-2);ehp.topMargin=dp(6);balanceBox.addView(editHint,ehp);
         balanceCard.addView(balanceBox);LinearLayout.LayoutParams bcp=new LinearLayout.LayoutParams(-1,-2);bcp.topMargin=dp(12);bcp.bottomMargin=dp(18);root.addView(balanceCard,bcp);
         balanceCard.setOnClickListener(v->showOpeningBalanceDialog());balanceCard.setClickable(true);balanceCard.setFocusable(true);balanceCard.setForeground(getDrawable(android.R.drawable.list_selector_background));
         LinearLayout txHeading=row();
-        TextView txTitle=text("Transactions",18,ink);txTitle.setTypeface(null,1);
+        TextView txTitle=text("Transactions",20,ink);txTitle.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
         txHeading.addView(txTitle,new LinearLayout.LayoutParams(0,-2,1));
         Button search=button("\u2315");
         search.setTextSize(22);search.setContentDescription("Search transactions");
@@ -442,11 +442,11 @@ public class MainActivity extends AppCompatActivity {
         @Override public int getItemViewType(int position){return visible.isEmpty()?1:0;}
         @Override public Holder onCreateViewHolder(android.view.ViewGroup parent,int type){
             if(type==1){TextView empty=text(source.length()==0?"No transactions yet":"No matching transactions",14,muted);pad(empty,0,24,0,24);return new Holder(empty,null,null,null,null);}
-            LinearLayout container=column();LinearLayout item=row();pad(item,0,11,0,11);
-            LinearLayout details=column();TextView description=text("",15,ink);description.setTypeface(null,1);details.addView(description);
-            TextView meta=text("",11,muted);LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-2,-2);mp.topMargin=dp(4);details.addView(meta,mp);
+            LinearLayout container=column();LinearLayout item=row();pad(item,0,13,0,13);
+            LinearLayout details=column();TextView description=text("",15,ink);description.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));details.addView(description);
+            TextView meta=text("",12,muted);LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-2,-2);mp.topMargin=dp(5);details.addView(meta,mp);
             item.addView(details,new LinearLayout.LayoutParams(0,-2,1));
-            TextView amount=text("",13,green);amount.setTypeface(null,1);item.addView(amount);
+            TextView amount=text("",13,green);amount.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));amount.setGravity(Gravity.CENTER_VERTICAL);item.addView(amount);
             container.addView(item);View divider=new View(MainActivity.this);divider.setBackgroundColor(line);container.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));
             return new Holder(container,item,description,meta,amount);
         }
