@@ -223,7 +223,7 @@ public class MainActivity extends AppCompatActivity {
         Button theme=button(darkMode?"\u2600":"\u263E");theme.setContentDescription("Toggle dark mode");theme.setMinWidth(dp(48));theme.setMinimumWidth(dp(48));top.addView(theme);theme.setOnClickListener(v->toggleDarkMode());
         View themeSpace=new View(this);top.addView(themeSpace,new LinearLayout.LayoutParams(dp(6),1));
         Button add=button("+  Add transaction");add.setBackgroundTintList(ColorStateList.valueOf(green));add.setTextColor(0xFFFFFFFF);add.setStrokeWidth(0);top.addView(add);root.addView(top,new LinearLayout.LayoutParams(-1,-2));add.setOnClickListener(v->{animatePress(v);showExpenseDialog();});
-        syncStatusView=text("",11,muted);
+        syncStatusView=text("",12,muted);
         LinearLayout.LayoutParams syncStatusParams=new LinearLayout.LayoutParams(-1,-2);
         syncStatusParams.topMargin=dp(3);syncStatusParams.bottomMargin=dp(2);
         root.addView(syncStatusView,syncStatusParams);syncStatusView.setLetterSpacing(0.01f);
@@ -446,7 +446,7 @@ public class MainActivity extends AppCompatActivity {
             LinearLayout details=column();TextView description=text("",15,ink);description.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));details.addView(description);
             TextView meta=text("",12,muted);LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-2,-2);mp.topMargin=dp(5);details.addView(meta,mp);
             item.addView(details,new LinearLayout.LayoutParams(0,-2,1));
-            TextView amount=text("",13,green);amount.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));amount.setGravity(Gravity.CENTER_VERTICAL);item.addView(amount);
+            TextView amount=text("",14,green);amount.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));amount.setGravity(Gravity.CENTER_VERTICAL);item.addView(amount);
             container.addView(item);View divider=new View(MainActivity.this);divider.setBackgroundColor(line);container.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));
             return new Holder(container,item,description,meta,amount);
         }
@@ -572,7 +572,7 @@ public class MainActivity extends AppCompatActivity {
         }else for(java.util.Map.Entry<String,Double> entry:sorted){
             String name=entry.getKey();LinearLayout item=row();pad(item,0,14,0,14);
             TextView icon=text(name.equals("Untagged")?"▫️":Store.tagIcon(this,name),22,ink);item.addView(icon);
-            TextView title=text(name,15,ink);title.setTypeface(null,1);
+            TextView title=text(name,16,ink);title.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
             LinearLayout.LayoutParams tlp=new LinearLayout.LayoutParams(0,-2,1);tlp.leftMargin=dp(12);item.addView(title,tlp);
             TextView value=text(Store.money(entry.getValue()),14,red);value.setTypeface(null,1);item.addView(value);
             item.setClickable(true);item.setFocusable(true);item.setForeground(getDrawable(android.R.drawable.list_selector_background));
@@ -653,11 +653,11 @@ public class MainActivity extends AppCompatActivity {
             JSONObject o=arr.optJSONObject(i);if(o==null)continue;
             String name=o.optString("name"),icon=o.optString("icon","🏷️");
             LinearLayout item=row();pad(item,0,10,0,10);TextView ico=text(icon,22,ink);item.addView(ico);
-            TextView nm=text(name,15,ink);nm.setTypeface(null,1);
+            TextView nm=text(name,16,ink);nm.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
             LinearLayout.LayoutParams nmp=new LinearLayout.LayoutParams(0,-2,1);nmp.leftMargin=dp(12);item.addView(nm,nmp);
 
             Button edit=button("Edit");
-            edit.setTextSize(10);
+            edit.setTextSize(12);
             edit.setSingleLine(true);edit.setMaxLines(1);
             edit.setMinWidth(0);edit.setMinimumWidth(0);edit.setPadding(dp(2),0,dp(2),0);
             edit.setContentDescription("Edit "+name);
@@ -665,7 +665,7 @@ public class MainActivity extends AppCompatActivity {
             editParams.leftMargin=dp(4);item.addView(edit,editParams);
 
             Button del=button("Delete");
-            del.setTextSize(10);
+            del.setTextSize(12);
             del.setSingleLine(true);del.setMaxLines(1);
             del.setMinWidth(0);del.setMinimumWidth(0);del.setPadding(dp(2),0,dp(2),0);
             del.setTextColor(red);
