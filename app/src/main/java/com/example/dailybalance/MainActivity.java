@@ -431,16 +431,20 @@ public class MainActivity extends AppCompatActivity {
 
     private ArrayAdapter<String> createTagAdapter(String[] names){
         return new ArrayAdapter<String>(this,android.R.layout.simple_dropdown_item_1line,names){
-            private View tagRow(int position,View convertView){
-                TextView row=convertView instanceof TextView?(TextView)convertView:new TextView(MainActivity.this);
+            private View tagRow(int position){
                 String name=getItem(position);
-                row.setText(Store.tagIcon(MainActivity.this,name)+"  "+name);
-                row.setTextSize(14);row.setTextColor(ink);row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(dp(12),dp(10),dp(12),dp(10));row.setMinHeight(dp(44));
+                LinearLayout row=new LinearLayout(MainActivity.this);
+                row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(dp(12),dp(6),dp(12),dp(6));row.setMinimumHeight(dp(46));
+                TagIconView icon=new TagIconView(MainActivity.this,name,Store.tagIcon(MainActivity.this,name));
+                row.addView(icon,new LinearLayout.LayoutParams(dp(34),dp(34)));
+                TextView label=text(name,14,ink);
+                LinearLayout.LayoutParams labelParams=new LinearLayout.LayoutParams(-1,-2);
+                labelParams.leftMargin=dp(10);row.addView(label,labelParams);
                 return row;
             }
-            @Override public View getView(int position,View convertView,android.view.ViewGroup parent){return tagRow(position,convertView);}
-            @Override public View getDropDownView(int position,View convertView,android.view.ViewGroup parent){return tagRow(position,convertView);}
+            @Override public View getView(int position,View convertView,android.view.ViewGroup parent){return tagRow(position);}
+            @Override public View getDropDownView(int position,View convertView,android.view.ViewGroup parent){return tagRow(position);}
         };
     }
 
@@ -574,7 +578,7 @@ public class MainActivity extends AppCompatActivity {
         @Override public Holder onCreateViewHolder(android.view.ViewGroup parent,int type){
             if(type==1){TextView empty=text(source.length()==0?"No transactions yet":"No matching transactions",14,muted);pad(empty,0,24,0,24);return new Holder(empty,null,null,null,null,null);}
             LinearLayout container=column();LinearLayout item=row();pad(item,0,11,0,11);
-            TextView icon=text("•",20,green);styleIconTile(icon,true,42);
+            TagIconView icon=new TagIconView(MainActivity.this,"","↗");
             LinearLayout.LayoutParams iconParams=new LinearLayout.LayoutParams(dp(42),dp(42));
             iconParams.rightMargin=dp(12);item.addView(icon,iconParams);
             LinearLayout details=column();TextView description=text("",14,ink);description.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));details.addView(description);
@@ -589,9 +593,7 @@ public class MainActivity extends AppCompatActivity {
             int index=visible.get(position);JSONObject item=source.optJSONObject(index);if(item==null)return;
             String desc=item.optString("description","Transaction"),tag=item.optString("tag","");
             double amount=item.optDouble("amount",0);long time=item.optLong("time",0);
-            h.icon.setText(tag.isEmpty()?"↗":Store.tagIcon(MainActivity.this,tag));
-            h.icon.setTextColor(amount>=0?green:red);
-            styleIconTile(h.icon,amount>=0,42);
+            h.icon.setTagIcon(tag,tag.isEmpty()?"↗":Store.tagIcon(MainActivity.this,tag));
             h.description.setText(desc);
             h.meta.setText((tag.isEmpty()?"":tag+"  ·  ")+Store.date(time));
             h.amount.setText((amount>=0?"+ ":"− ")+Store.money(Math.abs(amount)));h.amount.setTextColor(amount>=0?green:red);
@@ -601,8 +603,8 @@ public class MainActivity extends AppCompatActivity {
         }
         @Override public int getItemCount(){return visible.isEmpty()?1:visible.size();}
         final class Holder extends RecyclerView.ViewHolder{
-            final LinearLayout item;final TextView icon,description,meta,amount;boolean hasAnimated;
-            Holder(View container,LinearLayout item,TextView icon,TextView description,TextView meta,TextView amount){super(container);this.item=item;this.icon=icon;this.description=description;this.meta=meta;this.amount=amount;}
+            final LinearLayout item;final TagIconView icon;final TextView description,meta,amount;boolean hasAnimated;
+            Holder(View container,LinearLayout item,TagIconView icon,TextView description,TextView meta,TextView amount){super(container);this.item=item;this.icon=icon;this.description=description;this.meta=meta;this.amount=amount;}
         }
     }
 
@@ -709,7 +711,7 @@ public class MainActivity extends AppCompatActivity {
             TextView empty=text("No expenses in this date range",14,muted);pad(empty,0,24,0,24);list.addView(empty);
         }else for(java.util.Map.Entry<String,Double> entry:sorted){
             String name=entry.getKey();LinearLayout item=row();pad(item,0,14,0,14);
-            TextView icon=text(name.equals("Untagged")?"▫️":Store.tagIcon(this,name),22,ink);LinearLayout.LayoutParams iconLp=new LinearLayout.LayoutParams(dp(46),dp(46));styleIconTile(icon,true,46);item.addView(icon,iconLp);
+            TagIconView icon=new TagIconView(this,name,name.equals("Untagged")?"▫️":Store.tagIcon(this,name));LinearLayout.LayoutParams iconLp=new LinearLayout.LayoutParams(dp(46),dp(46));item.addView(icon,iconLp);
             TextView title=text(name,16,ink);title.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
             LinearLayout.LayoutParams tlp=new LinearLayout.LayoutParams(0,-2,1);tlp.leftMargin=dp(12);item.addView(title,tlp);
             TextView value=text(Store.money(entry.getValue()),14,red);value.setTypeface(null,1);item.addView(value);
@@ -790,7 +792,7 @@ public class MainActivity extends AppCompatActivity {
         for(int i=0;i<arr.length();i++){
             JSONObject o=arr.optJSONObject(i);if(o==null)continue;
             String name=o.optString("name"),icon=o.optString("icon","🏷️");
-            LinearLayout item=row();pad(item,0,10,0,10);TextView ico=text(icon,22,ink);LinearLayout.LayoutParams icoLp=new LinearLayout.LayoutParams(dp(46),dp(46));styleIconTile(ico,true,46);item.addView(ico,icoLp);
+            LinearLayout item=row();pad(item,0,10,0,10);TagIconView ico=new TagIconView(this,name,icon);LinearLayout.LayoutParams icoLp=new LinearLayout.LayoutParams(dp(46),dp(46));item.addView(ico,icoLp);
             TextView nm=text(name,16,ink);nm.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
             LinearLayout.LayoutParams nmp=new LinearLayout.LayoutParams(0,-2,1);nmp.leftMargin=dp(12);item.addView(nm,nmp);
 
