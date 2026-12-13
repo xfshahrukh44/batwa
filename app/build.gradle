@@ -29,7 +29,7 @@ tasks.register('generateFluentEmojiAssets') {
     outputs.dir(fluentEmojiResDir)
     doLast {
         def catalog = file('src/main/java/com/example/dailybalance/IconCatalog.java').getText('UTF-8')
-        def matches = (catalog =~ /"([^"]+)\\|/)
+        def matches = (catalog =~ /"([^"]+)\|/)
         def keys = new LinkedHashSet<String>()
         matches.each { match ->
             def glyph = match[1]
@@ -42,10 +42,12 @@ tasks.register('generateFluentEmojiAssets') {
         def executor = java.util.concurrent.Executors.newFixedThreadPool(10)
         def completed = new java.util.concurrent.atomic.AtomicInteger()
         def downloaded = new java.util.concurrent.atomic.AtomicInteger()
+        def available = new java.util.concurrent.atomic.AtomicInteger()
         def tasks = keys.collect { key ->
             executor.submit({
                 def target = new File(outputDir, "fluent_emoji_${key}.png")
                 if (target.exists() && target.length() > 0) {
+                    available.incrementAndGet()
                     completed.incrementAndGet()
                     return
                 }
@@ -59,7 +61,7 @@ tasks.register('generateFluentEmojiAssets') {
                         def temp = new File(outputDir, target.name + '.tmp')
                         connection.inputStream.withCloseable { input -> temp.withOutputStream { out -> input.transferTo(out) } }
                         if (temp.length() > 8 && temp.bytes[0] == (byte)0x89 && temp.bytes[1] == 0x50) {
-                            if (temp.renameTo(target)) downloaded.incrementAndGet()
+                            if (temp.renameTo(target)) { downloaded.incrementAndGet(); available.incrementAndGet() }
                             else temp.delete()
                         } else temp.delete()
                     }
@@ -73,7 +75,7 @@ tasks.register('generateFluentEmojiAssets') {
         }
         tasks.each { it.get() }
         executor.shutdown()
-        logger.lifecycle("Batwa Fluent 3D assets: ${downloaded.get()} downloaded; ${keys.size() - downloaded.get()} unavailable or already cached. All available assets are bundled offline.")
+        logger.lifecycle("Batwa Fluent 3D assets: ${downloaded.get()} downloaded; ${available.get()} bundled; ${keys.size() - available.get()} unavailable. Bundled assets work offline.")
     }
 }
 tasks.named('preBuild').configure { dependsOn('generateFluentEmojiAssets') }
