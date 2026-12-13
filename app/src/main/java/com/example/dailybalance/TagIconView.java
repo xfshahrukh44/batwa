@@ -7,6 +7,7 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.drawable.Drawable;
 import android.view.View;
 import java.util.Locale;
 
@@ -23,6 +24,7 @@ public final class TagIconView extends View {
     private final RectF destination = new RectF();
     private int assetIndex = -1;
     private String fallback = "🏷️";
+    private Drawable fluentArtwork;
 
     public TagIconView(Context context, String tagName, String fallbackEmoji) {
         super(context);
@@ -46,6 +48,12 @@ public final class TagIconView extends View {
         int selectedAsset = customAssetIndex(fallbackEmoji);
         assetIndex = selectedAsset >= 0 ? selectedAsset : indexForTag(tagName);
         fallback = (fallbackEmoji == null || fallbackEmoji.trim().isEmpty() || fallbackEmoji.startsWith("3d:")) ? "🏷️" : fallbackEmoji;
+        fluentArtwork = null;
+        if (assetIndex < 0 && fallbackEmoji != null && !fallbackEmoji.startsWith("3d:")) {
+            String key = unicodeKey(fallbackEmoji);
+            int resource = getResources().getIdentifier("fluent_emoji_" + key, "drawable", getContext().getPackageName());
+            if (resource != 0) fluentArtwork = getResources().getDrawable(resource, getContext().getTheme());
+        }
         invalidate();
     }
 
@@ -57,11 +65,27 @@ public final class TagIconView extends View {
         } catch (NumberFormatException ignored) { return -1; }
     }
 
-    public boolean has3dArtwork() { return assetIndex >= 0 && atlases != null && atlases[assetIndex / 5] != null; }
+    private static String unicodeKey(String value) {
+        StringBuilder key = new StringBuilder();
+        for (int offset = 0; offset < value.length();) {
+            int point = value.codePointAt(offset);
+            offset += Character.charCount(point);
+            if (point == 0xFE0F) continue;
+            if (key.length() > 0) key.append('-');
+            key.append(Integer.toHexString(point));
+        }
+        return key.toString();
+    }
+
+    public boolean has3dArtwork() { return (assetIndex >= 0 && atlases != null && atlases[assetIndex / 5] != null) || fluentArtwork != null; }
 
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        if (has3dArtwork()) {
+        if (assetIndex < 0 && fluentArtwork != null) {
+            float inset = Math.min(getWidth(), getHeight()) * 0.015f;
+            fluentArtwork.setBounds((int)inset, (int)inset, getWidth() - (int)inset, getHeight() - (int)inset);
+            fluentArtwork.draw(canvas);
+        } else if (assetIndex >= 0 && atlases != null && atlases[assetIndex / 5] != null) {
             int bank = assetIndex / 5;
             int row = assetIndex % 5;
             source.set(0, row * CELL, CELL, (row + 1) * CELL);
