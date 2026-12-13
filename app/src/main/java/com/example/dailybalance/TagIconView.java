@@ -51,7 +51,7 @@ public final class TagIconView extends View {
         fluentArtwork = null;
         if (assetIndex < 0 && fallbackEmoji != null && !fallbackEmoji.startsWith("3d:")) {
             String key = unicodeKey(fallbackEmoji);
-            int resource = getResources().getIdentifier("fluent_emoji_" + key, "drawable", getContext().getPackageName());
+            int resource = getResources().getIdentifier("fluent_emoji_" + key.replace('-', '_'), "drawable", getContext().getPackageName());
             if (resource != 0) fluentArtwork = getResources().getDrawable(resource, getContext().getTheme());
         }
         invalidate();
