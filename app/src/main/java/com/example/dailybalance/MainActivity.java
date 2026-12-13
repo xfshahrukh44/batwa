@@ -876,7 +876,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showTagEditor(String oldName,String oldIcon){
-        boolean editing=oldName!=null;LinearLayout box=column();pad(box,20,4,20,0);EditText name=field("Tag name",false);if(editing)name.setText(oldName);box.addView(name);final String[] icon={editing?oldIcon:"\\uD83C\\uDFF7\\uFE0F"};Button choose=button("Choose icon  "+icon[0]);box.addView(choose);choose.setOnClickListener(v->showIconPicker(icon,choose));
+        boolean editing=oldName!=null;LinearLayout box=column();pad(box,20,4,20,0);EditText name=field("Tag name",false);if(editing)name.setText(oldName);box.addView(name);final String[] icon={editing?oldIcon:"\\uD83C\\uDFF7\\uFE0F"};Button choose=button(icon[0].startsWith("3d:")?"Choose icon · 3D":"Choose icon  "+icon[0]);box.addView(choose);choose.setOnClickListener(v->showIconPicker(icon,choose));
         AlertDialog dialog=new MaterialAlertDialogBuilder(this).setTitle(editing?"Update tag":"New tag").setView(box).setNegativeButton("Cancel",null).setPositiveButton(editing?"Save":"Add",null).create();dialog.setOnShowListener(x->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{String n=name.getText().toString().trim();if(n.isEmpty()){name.setError("Enter a tag name");return;}if(Store.hasTag(this,n)&&(!editing||!n.equalsIgnoreCase(oldName))){name.setError("This tag already exists");return;}if(editing)Store.renameTag(this,oldName,n,icon[0]);else Store.saveTag(this,n,icon[0]);dialog.dismiss();showTags();}));dialog.show();
     }
 
@@ -884,6 +884,21 @@ public class MainActivity extends AppCompatActivity {
     private void showIconPicker(String[] selected, Button trigger) {
         LinearLayout panel=column();
         pad(panel,16,4,16,8);
+        TextView threeDHeading=text("3D illustrations",12,muted);
+        threeDHeading.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
+        panel.addView(threeDHeading);
+        RecyclerView threeDList=new RecyclerView(this);
+        threeDList.setLayoutManager(new GridLayoutManager(this,5));
+        threeDList.setHasFixedSize(true);
+        LinearLayout.LayoutParams threeDParams=new LinearLayout.LayoutParams(-1,dp(188));
+        threeDParams.topMargin=dp(5);threeDParams.bottomMargin=dp(10);
+        panel.addView(threeDList,threeDParams);
+        threeDList.setAdapter(new ThreeDIconGridAdapter());
+
+        TextView emojiHeading=text("Emoji catalogue",12,muted);
+        emojiHeading.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
+        LinearLayout.LayoutParams emojiHeadingParams=new LinearLayout.LayoutParams(-1,-2);
+        emojiHeadingParams.bottomMargin=dp(5);panel.addView(emojiHeading,emojiHeadingParams);
         EditText search=field("Search icons (e.g. cigarettes, internet, cup of tea)",false);
         search.setSingleLine(true);
         panel.addView(search,new LinearLayout.LayoutParams(-1,-2));
@@ -920,6 +935,39 @@ public class MainActivity extends AppCompatActivity {
         picker.setOnDismissListener(d->{activeIconSelection=null;activeIconTrigger=null;});
     }
 
+    private static final String[] THREE_D_ICON_LABELS={
+        "Money","Income","Food","Cigarettes","Subscriptions",
+        "Home","Bills","Fuel","Internet","Groceries",
+        "Medicine","Hospital","Luxury","Apparel","Accessories",
+        "Lifestyle","Miscellaneous","Debits","Restaurant","Fleet"
+    };
+
+    private void selectedIconCallback(String iconValue){
+        if(activeIconSelection!=null)activeIconSelection[0]=iconValue;
+        if(activeIconTrigger!=null)activeIconTrigger.setText(iconValue.startsWith("3d:")?"Choose icon · 3D":"Choose icon  "+iconValue);
+    }
+
+    private final class ThreeDIconGridAdapter extends RecyclerView.Adapter<ThreeDIconGridAdapter.Holder>{
+        @Override public Holder onCreateViewHolder(android.view.ViewGroup parent,int viewType){
+            TagIconView icon=new TagIconView(MainActivity.this,"","3d:0");
+            RecyclerView.LayoutParams lp=new RecyclerView.LayoutParams(-1,dp(42));
+            lp.setMargins(dp(2),dp(2),dp(2),dp(2));icon.setLayoutParams(lp);
+            icon.setBackground(roundedBackground(darkMode?0xFF26382D:0xFFF0F6F1,12));
+            icon.setElevation(dp(1));icon.setClickable(true);icon.setFocusable(true);
+            return new Holder(icon);
+        }
+        @Override public void onBindViewHolder(Holder holder,int position){
+            holder.icon.setTagIcon("","3d:"+position);
+            holder.icon.setContentDescription(THREE_D_ICON_LABELS[position]);
+            holder.icon.setOnClickListener(v->selectedIconCallback("3d:"+position));
+        }
+        @Override public int getItemCount(){return THREE_D_ICON_LABELS.length;}
+        final class Holder extends RecyclerView.ViewHolder{
+            final TagIconView icon;
+            Holder(TagIconView icon){super(icon);this.icon=icon;}
+        }
+    }
+
     private final class IconGridAdapter extends RecyclerView.Adapter<IconGridAdapter.Holder> {
         private java.util.List<IconCatalog.Item> items=new java.util.ArrayList<>();
         void setItems(java.util.List<IconCatalog.Item> next){items=next;notifyDataSetChanged();}
@@ -940,7 +988,7 @@ public class MainActivity extends AppCompatActivity {
             holder.button.setContentDescription(item.keywords);
             holder.button.setOnClickListener(v->{
                 // Selection is applied to the tag editor; closing the picker is optional.
-                selectedIconCallback(item.emoji);
+                MainActivity.this.selectedIconCallback(item.emoji);
             });
         }
         @Override public int getItemCount(){return items.size();}
@@ -948,12 +996,7 @@ public class MainActivity extends AppCompatActivity {
             final MaterialButton button;
             Holder(MaterialButton b){super(b);button=b;}
         }
-        private void selectedIconCallback(String emoji){
-            // The active picker selection is updated by the callback installed below.
-            if(activeIconSelection!=null){activeIconSelection[0]=emoji;}
-            if(activeIconTrigger!=null)activeIconTrigger.setText("Choose icon  "+emoji);
-        }
-    }
+remove old callback    }
     private String[] activeIconSelection;
     private Button activeIconTrigger;
 
