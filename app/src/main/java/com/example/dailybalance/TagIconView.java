@@ -25,9 +25,8 @@ public final class TagIconView extends View {
     }
 
     public void setTagIcon(String tagName, String fallbackEmoji) {
-        String savedEmoji = displayEmoji(fallbackEmoji);
-        fallback = (savedEmoji == null || savedEmoji.trim().isEmpty())
-                ? emojiForTag(tagName) : savedEmoji;
+        fallback = (fallbackEmoji == null || fallbackEmoji.trim().isEmpty())
+                ? emojiForTag(tagName) : displayEmoji(fallbackEmoji);
         invalidate();
     }
 
