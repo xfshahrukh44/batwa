@@ -996,7 +996,7 @@ public class MainActivity extends AppCompatActivity {
             final MaterialButton button;
             Holder(MaterialButton b){super(b);button=b;}
         }
-remove old callback    }
+    }
     private String[] activeIconSelection;
     private Button activeIconTrigger;
 
