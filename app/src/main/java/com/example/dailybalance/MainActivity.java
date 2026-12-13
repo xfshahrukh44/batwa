@@ -345,19 +345,9 @@ public class MainActivity extends AppCompatActivity {
         balanceCard.setClickable(true);balanceCard.setFocusable(true);
         balanceCard.setOnClickListener(v->{animatePress(v);showOpeningBalanceDialog();});
 
-        // Current-month cash flow at a glance.
+        // Keep the home screen focused on the available balance and recent transactions.
+        // Income and spent summaries remain available in the Spending area.
         JSONArray transactions=Store.transactions(this);
-        double[] totals=currentMonthTotals(transactions);
-        LinearLayout metrics=row();
-        MaterialCardView incomeCard=metricCard("INCOME",totals[0],"This month",true);
-        MaterialCardView spentCard=metricCard("SPENT",totals[1],"This month",false);
-        LinearLayout.LayoutParams metricParams=new LinearLayout.LayoutParams(0,-2,1);
-        metricParams.rightMargin=dp(6);
-        metrics.addView(incomeCard,metricParams);
-        LinearLayout.LayoutParams spentParams=new LinearLayout.LayoutParams(0,-2,1);
-        spentParams.leftMargin=dp(6);
-        metrics.addView(spentCard,spentParams);
-        root.addView(metrics);
 
         LinearLayout txHeading=row();
         TextView txTitle=text(homeSearchQuery.isEmpty()?"Recent activity":"Search results",19,ink);
@@ -378,7 +368,7 @@ public class MainActivity extends AppCompatActivity {
             txHeading.addView(clear,clearParams);
         }
         LinearLayout.LayoutParams headingParams=new LinearLayout.LayoutParams(-1,-2);
-        headingParams.topMargin=dp(17);
+        headingParams.topMargin=dp(10);
         headingParams.bottomMargin=dp(3);
         root.addView(txHeading,headingParams);
 
