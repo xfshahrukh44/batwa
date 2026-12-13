@@ -45,7 +45,7 @@ tasks.register('generateFluentEmojiAssets') {
         def available = new java.util.concurrent.atomic.AtomicInteger()
         def tasks = keys.collect { key ->
             executor.submit({
-                def target = new File(outputDir, "fluent_emoji_${key}.png")
+                def target = new File(outputDir, "fluent_emoji_${key.replace('-', '_')}.png")
                 if (target.exists() && target.length() > 0) {
                     available.incrementAndGet()
                     completed.incrementAndGet()
